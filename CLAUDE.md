@@ -47,8 +47,10 @@ design/                 tema Material e token Penpot (fonte dei colori)
 scripts/gen-theme.mjs   design/material-theme.json -> src/styles/theme.css  (npm run theme)
 scripts/notion-import.mjs  liste Notion -> src/data/seed.json             (npm run seed)
 public/                 favicon.svg + icone PWA generate (npm run icons)
-api/sync.ts             funzione Vercel POST /api/sync (unisce e salva su Vercel Blob)
-src/lib/                types, people (chi canta: regole, conversione dal formato vecchio), format, draw (pesca), storage,
+api/sync.ts             funzione Vercel POST /api/sync (trova il gruppo della chiave, unisce e salva su Vercel Blob)
+scripts/group-hash.mjs  impronta di una chiave per groups.json            (npm run group-hash -- "chiave")
+src/lib/                types, group (gruppo di famiglia), people (chi canta: regole, conversione dal formato vecchio),
+                        format, draw (pesca), storage,
                         merge (unione canzoni) e night (serata + sua unione), usati da app e server,
                         sync (chiamate a /api/sync)
 src/screens/            Home, Draw (pescata), SongList, AddSong, SyncSettings
@@ -60,8 +62,28 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 
 - **Colori:** mai a mano in `theme.css`. Si cambia `design/material-theme.json` e si lancia
   `npm run theme`. Le sfumature (vetro, ombre, sfondi) sono derivate in `app.css` con `color-mix`.
-- **Dati:** salvati sul telefono in localStorage (`karaoke.songs.v1`). Al primo avvio si
-  parte da `src/data/seed.json`. L'app funziona sempre offline; la sync è un di più.
+- **Dati:** salvati sul telefono in localStorage **per gruppo**: `karaoke.songs.<idGruppo>.v1` e
+  `karaoke.serata.<idGruppo>.v1` (le chiavi vecchie senza gruppo, `karaoke.songs.v1`/`karaoke.serata.v1`,
+  valgono per il gruppo `famiglia` e si leggono solo se manca quella nuova). **Senza chiave di famiglia non
+  si vede nessuna canzone.** Il seed `src/data/seed.json` vale solo per il gruppo `famiglia`; gli altri
+  gruppi partono vuoti e prendono le canzoni dal server. Dopo la prima sync l'app funziona offline.
+- **Gruppo di famiglia** (`src/lib/group.ts`): la chiave di famiglia identifica un gruppo con un **id**.
+  Canzoni (e quindi tonalità) e serata sono **del gruppo**: due persone di gruppi diversi possono cantare
+  la stessa canzone in tonalità diverse senza pestarsi i piedi.
+  - Server: `karaoke/groups.json` nel Blob = `{ groups: [{ id, name, codeHash, folder?, members }] }`.
+    `codeHash` = SHA-256 della chiave normalizzata (la chiave non è mai salvata in chiaro);
+    `folder` = cartella del Blob con `songs.json` e `night.json` del gruppo (di base `karaoke/groups/<id>`).
+  - Il gruppo **`famiglia`** lo crea il server da solo la prima volta che arriva la chiave `FAMILY_CODE`,
+    con `folder: "karaoke"` (i file di prima, nessuna migrazione) e i 4 componenti di base. Se Ester
+    cambia `FAMILY_CODE` su Vercel, il server aggiorna l'impronta del gruppo famiglia.
+  - `members` = **i nomi nelle bolle della home** (`[{ id, name, ini?, solo? }]`, es. `solo: "da sola"`).
+    Per ora si cambiano **a mano** nel file `karaoke/groups.json` (dal pannello Blob di Vercel); niente
+    pagine di gestione. Gli `id` dei componenti sono quelli usati in `people`/`solo` delle canzoni.
+  - Nuovo gruppo a mano: `npm run group-hash -- "chiave"` e aggiungere `{ id, name, codeHash, members }`.
+  - Telefono: il gruppo detto dal server è in `karaoke.group.v1` (serve offline). Cambiando chiave, le
+    canzoni spariscono finché il server non dice di che gruppo è (così non finiscono in un altro gruppo);
+    chiave sbagliata → nessuna canzone. I telefoni già in uso prima dei gruppi (chiave + canzoni vecchie)
+    partono come gruppo `famiglia` anche senza rete.
 - **Aggiungere canzoni al seed** (es. nuove liste): modificare `scripts/notion-import.mjs`, `npm run seed`,
   e **aumentare `SEED_VERSION`** in `src/lib/storage.ts`. All'apertura i telefoni già in uso ricevono le
   canzoni nuove (`applySeed`, con `updatedAt` aggiornato così la sync le propaga). Canzoni **mai toccate**
@@ -72,12 +94,13 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   - Server: `api/sync.ts` su Vercel. Nel Blob store **privato** `karaoke-canzoni` (team
     esteralyssas-projects, regione iad1) salva due file JSON: `karaoke/songs.json` (canzoni) e
     `karaoke/night.json` (serata condivisa). Variabile `BLOB_READ_WRITE_TOKEN` creata da Vercel.
-  - Richiesta: `{ code, songs, night? }` → risposta `{ songs, night? }` (la serata è facoltativa
-    per compatibilità con versioni vecchie dell'app).
-  - Protezione: campo `code` nel corpo JSON confrontato con la variabile **`FAMILY_CODE`** su Vercel
-    (spazi ai lati e maiuscole non contano, normalizzazione NFC). **Non usare un header** per il codice:
+  - Richiesta: `{ code, songs, night? }` → risposta `{ songs, night?, group }` (la serata è facoltativa
+    per compatibilità con versioni vecchie dell'app; `group` = `{ id, name, members }`).
+  - Protezione: campo `code` nel corpo JSON (la "chiave di famiglia") confrontato con le impronte in
+    `karaoke/groups.json` e con la variabile **`FAMILY_CODE`** su Vercel (spazi ai lati e maiuscole non
+    contano, normalizzazione NFC). **Non usare un header** per il codice:
     gli header non accettano lettere accentate e la richiesta fallisce sul telefono. L'header
-    `x-family-code` è accettato solo per compatibilità. Senza `FAMILY_CODE` l'API risponde 503 "not_configured".
+    `x-family-code` è accettato solo per compatibilità. Senza `FAMILY_CODE` e senza gruppi l'API risponde 503 "not_configured".
     Il codice lo sceglie Ester e lo imposta lei su Vercel (segnato "sensitive"): Claude non lo legge né lo scrive.
   - Variabile impostata dall'utente su Vercel: serve un **redeploy** perché valga.
   - Errori: il server scrive `[sync] …` nei log Vercel (Hobby li tiene 1 ora); la schermata
@@ -88,7 +111,8 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
     il server rilegge e riunisce (fino a 4 tentativi).
   - Quando: dopo ogni modifica (1,2 s di attesa), all'apertura, al ritorno della rete,
     quando si torna sull'app e ogni minuto con l'app aperta.
-  - Codice famiglia sul telefono in `karaoke.family.v1`; pallino di stato sul pulsante nuvola in home.
+  - Chiave di famiglia sul telefono in `karaoke.family.v1`; pallino di stato sul pulsante nuvola in home.
+    Nel campo la chiave è nascosta (tipo password) con l'**occhietto** per mostrarla/nasconderla.
   - Limite noto: se tutti e due i telefoni cambiano la *stessa* canzone offline, resta la modifica
     più recente (es. un +1 al gradimento può perdersi). Per due persone va bene.
 - **Serata (condivisa tra i telefoni):** `karaoke.serata.v1`, vale solo per il giorno corrente.
@@ -101,7 +125,9 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - **Tema:** giorno/notte; al primo avvio segue il tema del telefono, poi ricorda la scelta.
 
 ## Schermate (dal mockup)
-1. **Home** — "Chi canta?" (bollini Ester · Mamma · Papà · Vale, anche più insieme), "Che atmosfera?" (mood multipli),
+1. **Home** — "Chi canta?" (un bollino per ogni componente del gruppo di famiglia, oggi Ester · Mamma ·
+   Papà · Vale, anche più insieme; senza chiave: niente bollini e pulsante "Inserisci la chiave di famiglia",
+   Pesca/Lista/Aggiungi disattivati), "Che atmosfera?" (mood multipli),
    interruttore **"Solo tonalità originale"**, pulsante **Pesca**, pulsanti sync (nuvola) e tema sole/luna.
 2. **Pescata** — card della canzone (titolo, artista, tonalità, ultima volta cantata,
    chi canta). Swipe/pulsanti: *Si canta!* oppure scarta e *Pesca la prossima*.
@@ -115,14 +141,14 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
    in più "Segna come mai cantata". Tonalità da −12 a +12. "Chi la canta": bollini persona (anche più
    di uno) e, se sono più persone, "Chi la canta anche da solo/a?" (nessuno = solo insieme), con una
    frase che spiega quando esce in pesca.
-6. **Sincronizza** — pulsante nuvola in home: codice famiglia e stato della sync.
+6. **Chiave di famiglia** — pulsante nuvola in home: chiave (con occhietto), gruppo e componenti, stato della sync.
 
 ## Modello dati di una canzone
 ```
 { id,       // stringa (slug del titolo per le canzoni importate, UUID per le nuove)
   title, artist,
   key,      // tonalità: intero rispetto all'originale (0 = Originale, −2, +1…)
-  people,   // chi la canta: ['ester' | 'mamma' | 'papa' | 'vale'] (una o più persone)
+  people,   // chi la canta: id dei componenti del gruppo, es. ['ester' | 'mamma' | 'papa' | 'vale'] (una o più)
   solo,     // chi tra loro la canta ANCHE da solo/a ([] = solo insieme)
   singers,  // FORMATO VECCHIO, derivato da people/solo (legacySingers): serve solo alle versioni vecchie
             // dell'app ancora sui telefoni. Valori: 'ester'|'mamma'|'papa' (da soli), 'insieme' (Ester+mamma),
@@ -135,7 +161,8 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 ```
 
 ## Regole di pesca (decise)
-- **"Chi canta?" = persone**: 4 bollini (`PEOPLE`: Ester, Mamma, Papà, Vale), anche più insieme.
+- **"Chi canta?" = persone**: un bollino per componente del gruppo (`members` dal server; `PEOPLE` in
+  `types.ts` sono solo i 4 di base con cui nasce il gruppo famiglia), anche più insieme. Default: i primi due.
   Regola (`singsFor` in `src/lib/people.ts`, decisa da Ester):
   - **una persona** → canzoni che quella persona canta **anche da sola** (`solo` la contiene);
   - **due o più** → canzoni in cui ci sono **tutte** le persone scelte (`people` le contiene tutte),
@@ -182,6 +209,9 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - [x] **Sync gratuita** tra i 2 telefoni (Vercel Blob privato + codice famiglia).
 - [x] Impostare `FAMILY_CODE` su Vercel e inserire lo stesso codice sui due telefoni.
 - [x] Modificare una canzone dalla lista.
+- [x] Canzoni legate al gruppo di famiglia (id), nessuna canzone senza chiave, occhietto sulla chiave,
+      bollini dai componenti del gruppo (2026-11-29).
+- [ ] Pagine per gestire il gruppo (componenti, nuovi gruppi): per ora a mano in `karaoke/groups.json`.
 - [ ] Eliminare una canzone (con la sync serve una "lapide": segnarla come eliminata, non toglierla).
 - [x] Sync verificata tra i due telefoni (2026-11-27): pallino verde.
 - [ ] Assegnare i mood alle canzoni importate (da Notion arriva solo "Di gruppo").
@@ -246,3 +276,10 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   per i telefoni non ancora aggiornati.
 - 2026-11-28 — *Le canzoni* ricorda la posizione: dopo aver modificato (o aggiunto) una canzone si torna
   allo stesso punto della lista, con ricerca e filtri invariati (richiesta di Ester).
+- 2026-11-29 — **Gruppi di famiglia** (richiesta di Ester): la chiave di famiglia identifica un gruppo con
+  un id; canzoni, tonalità e serata sono salvate per gruppo (server: `karaoke/groups.json` + una cartella
+  per gruppo; telefono: chiavi localStorage con l'id del gruppo), così persone fuori dalla famiglia non
+  cambiano le tonalità della famiglia. Il gruppo `famiglia` nasce da `FAMILY_CODE` e tiene i file di prima.
+  Senza chiave (o con chiave sbagliata) non si vede nessuna canzone. Campo chiave nascosto con l'occhietto
+  mostra/nascondi. I bollini della home vengono dai componenti del gruppo (oggi i 4, scritti a mano nel
+  db; pagine di gestione rimandate). Nell'interfaccia "codice famiglia" diventa "chiave di famiglia".

@@ -3,18 +3,21 @@ import { Chip, TopBar } from '../components/Chip';
 import { Icon } from '../components/Icon';
 import { daysSince, keyText, relDays } from '../lib/format';
 import { withPeople } from '../lib/people';
-import { MOODS, PEOPLE, type MoodId, type PersonId, type Song } from '../lib/types';
+import { MOODS, type Member, type MoodId, type PersonId, type Song } from '../lib/types';
 
 const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
 /** Modulo per una canzone: nuova (senza `initial`) o da modificare (con `initial`). */
 export function AddSong({
   initial,
+  members,
   defaultPeople,
   onBack,
   onSave,
 }: {
   initial?: Song;
+  /** Componenti del gruppo di famiglia. */
+  members: Member[];
   /** Per una canzone nuova: le persone scelte in home. */
   defaultPeople: PersonId[];
   onBack: () => void;
@@ -24,7 +27,7 @@ export function AddSong({
   const [title, setTitle] = useState(initial?.title ?? '');
   const [artist, setArtist] = useState(initial?.artist ?? '');
   const [key, setKey] = useState(initial?.key ?? 0);
-  const startPeople = initial?.people ?? (defaultPeople.length ? defaultPeople : ['ester' as PersonId]);
+  const startPeople = initial?.people ?? (defaultPeople.length ? defaultPeople : members.slice(0, 1).map((m) => m.id));
   const [people, setPeople] = useState<PersonId[]>(startPeople);
   // Canzone nuova di una persona sola: la canta da sola. Di più persone: di base solo insieme.
   const [solo, setSolo] = useState<PersonId[]>(initial?.solo ?? (startPeople.length === 1 ? startPeople : []));
@@ -109,7 +112,7 @@ export function AddSong({
         <div className="field">
           <span id="who-label">Chi la canta</span>
           <div className="chips" role="group" aria-labelledby="who-label">
-            {PEOPLE.map((o) => (
+            {members.map((o) => (
               <Chip key={o.id} big selected={people.includes(o.id)} onClick={() => togglePerson(o.id)}>
                 {o.name}
               </Chip>
@@ -125,7 +128,7 @@ export function AddSong({
               <span className="muted optional">nessuno = solo insieme</span>
             </span>
             <div className="chips" role="group" aria-labelledby="solo-label">
-              {PEOPLE.filter((o) => people.includes(o.id)).map((o) => (
+              {members.filter((o) => people.includes(o.id)).map((o) => (
                 <Chip key={o.id} big selected={solo.includes(o.id)} onClick={() => setSolo(toggle(solo, o.id))}>
                   {o.name}
                 </Chip>
@@ -134,7 +137,7 @@ export function AddSong({
             <p className="muted small hint">
               {solo.length === 0
                 ? 'Esce solo quando scegli tutte queste persone insieme.'
-                : `Esce anche quando scegli solo ${solo.map((p) => PEOPLE.find((x) => x.id === p)?.name).join(' o ')}.`}
+                : `Esce anche quando scegli solo ${solo.map((p) => members.find((x) => x.id === p)?.name ?? p).join(' o ')}.`}
             </p>
           </div>
         )}

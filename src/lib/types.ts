@@ -1,5 +1,8 @@
-/** Le persone che cantano. */
-export type PersonId = 'ester' | 'mamma' | 'papa' | 'vale';
+/**
+ * Le persone che cantano: id di un membro del gruppo di famiglia (vedi src/lib/group.ts).
+ * Per la famiglia di Ester: 'ester' | 'mamma' | 'papa' | 'vale'.
+ */
+export type PersonId = string;
 
 /**
  * Formato vecchio di "chi canta" (fino al 2026-11-27): una voce per persona o coppia.
@@ -30,14 +33,39 @@ export interface Song {
   updatedAt?: number;
 }
 
-export const PEOPLE: { id: PersonId; name: string; ini: string; solo: string }[] = [
+/** Un componente del gruppo di famiglia (i nomi nelle bolle della home). */
+export interface Member {
+  id: PersonId;
+  name: string;
+  /** Iniziale nella bolla (se manca: la prima lettera del nome). */
+  ini?: string;
+  /** "da sola" / "da solo" (se manca: "da solo/a"). */
+  solo?: string;
+}
+
+/**
+ * I 4 componenti della famiglia di Ester: con questi il server crea il gruppo "famiglia" la prima volta
+ * (poi i nomi veri si leggono dal gruppo salvato sul server). Servono anche per convertire il formato vecchio.
+ */
+export const PEOPLE: Required<Member>[] = [
   { id: 'ester', name: 'Ester', ini: 'E', solo: 'da sola' },
   { id: 'mamma', name: 'Mamma', ini: 'M', solo: 'da sola' },
   { id: 'papa', name: 'Papà', ini: 'P', solo: 'da solo' },
   { id: 'vale', name: 'Vale', ini: 'V', solo: 'da solo' },
 ];
 
-export const personName = (id: PersonId) => PEOPLE.find((p) => p.id === id)?.name ?? id;
+/** Componenti del gruppo attuale: li imposta l'app quando conosce il gruppo (setMembers). */
+let current: Member[] = PEOPLE;
+export const setMembers = (m: Member[]) => {
+  current = m;
+};
+export const getMembers = () => current;
+
+export const memberIni = (m: Member) => m.ini || m.name.trim().charAt(0).toUpperCase() || '?';
+export const memberSolo = (m: Member) => m.solo || 'da solo/a';
+
+export const personName = (id: PersonId) =>
+  current.find((p) => p.id === id)?.name ?? PEOPLE.find((p) => p.id === id)?.name ?? id;
 
 export const MOODS: { id: MoodId; name: string }[] = [
   { id: 'allegra', name: 'Allegra' },

@@ -981,7 +981,8 @@ body {
   white-space: nowrap;
 }
 
-.btn-primary:disabled {
+.btn-primary:disabled,
+.btn-glass:disabled {
   opacity: 0.45;
   box-shadow: none;
   cursor: not-allowed;
@@ -993,4 +994,34 @@ body {
 .hint {
   font-weight: 400;
   margin: 0;
+}
+
+/* Chiave di famiglia con l'occhietto mostra/nascondi */
+.secret {
+  position: relative;
+  display: flex;
+}
+.secret input {
+  flex: 1;
+  min-width: 0;
+  padding-right: 60px;
+}
+.secret__eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.secret__eye:focus-visible {
+  outline: 2px solid var(--primary, currentColor);
+  outline-offset: 2px;
 }

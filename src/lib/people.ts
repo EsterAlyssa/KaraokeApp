@@ -1,8 +1,15 @@
 // "Chi canta": persone + chi la canta anche da solo. Regole decise da Ester il 2026-11-27.
-import { PEOPLE, personName, type LegacySingerId, type MoodId, type PersonId, type Song } from './types';
+import { PEOPLE, getMembers, memberSolo, personName, type LegacySingerId, type MoodId, type PersonId, type Song } from './types';
 
-const ALL: PersonId[] = PEOPLE.map((p) => p.id);
-const order = (ids: Iterable<PersonId>) => ALL.filter((p) => new Set(ids).has(p));
+/** Le 4 persone del formato vecchio (famiglia di Ester). */
+const FAMILY: PersonId[] = PEOPLE.map((p) => p.id);
+/** In ordine di gruppo; chi non è (più) nel gruppo resta in fondo, così non si perde nessuno. */
+const order = (ids: Iterable<PersonId>) => {
+  const set = new Set(ids);
+  const known = [...getMembers().map((m) => m.id), ...FAMILY];
+  const head = [...new Set(known)].filter((p) => set.has(p));
+  return [...head, ...[...set].filter((p) => !head.includes(p))];
+};
 
 /**
  * La canzone esce in pesca per le persone scelte?
@@ -33,14 +40,14 @@ export function fromLegacy(singers: LegacySingerId[], moods: MoodId[]): { people
       people.add('papa').add('mamma');
     }
   }
-  if (moods.includes('gruppo')) ALL.forEach((p) => people.add(p));
+  if (moods.includes('gruppo')) FAMILY.forEach((p) => people.add(p));
   return { people: order(people), solo: order(solo) };
 }
 
 /** Il formato vecchio corrispondente, per le versioni vecchie dell'app (vedi types.ts). */
 export function legacySingers(people: PersonId[], solo: PersonId[]): LegacySingerId[] {
   const out: LegacySingerId[] = [];
-  for (const p of solo) if (p !== 'vale') out.push(p);
+  for (const p of solo) if (p === 'ester' || p === 'mamma' || p === 'papa') out.push(p);
   const has = (p: PersonId) => people.includes(p);
   if (has('ester') && has('mamma')) out.push('insieme');
   if (has('ester') && has('vale')) out.push('vale');
@@ -75,12 +82,13 @@ export function whoText(s: Song): string {
   const names = s.people.map(personName);
   const list = names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
   if (s.people.length <= 1) return list;
-  if (s.people.length === ALL.length && s.solo.length === 0) return 'Tutti insieme';
+  const members = getMembers();
+  if (s.solo.length === 0 && members.length > 2 && members.every((m) => s.people.includes(m.id))) return 'Tutti insieme';
   if (s.solo.length === 0) return `${list} · solo insieme`;
   if (s.solo.length === s.people.length) return `${list} · anche da soli`;
   if (s.solo.length === 1) {
-    const p = PEOPLE.find((x) => x.id === s.solo[0]);
-    return `${list} · ${p?.name} anche ${p?.solo}`;
+    const p = getMembers().find((x) => x.id === s.solo[0]);
+    return `${list} · ${personName(s.solo[0])} anche ${p ? memberSolo(p) : 'da solo/a'}`;
   }
   return `${list} · anche da soli: ${s.solo.map(personName).join(', ')}`;
 }

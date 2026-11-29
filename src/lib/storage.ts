@@ -2,14 +2,19 @@
 // Tenuto separato dal resto così in futuro si può aggiungere la sync tra i due telefoni.
 import seed from '../data/seed.json';
 import { today } from './format';
+import { FAMILY_GROUP_ID } from './group';
 import { emptyNight, isNight, type NightState } from './night';
 import { normalizeSong, withPeople } from './people';
 import type { Song } from './types';
 
 export type { NightState };
 
-const SONGS_KEY = 'karaoke.songs.v1';
-const NIGHT_KEY = 'karaoke.serata.v1';
+// Canzoni e serata sono salvate per gruppo di famiglia (vedi group.ts).
+// Le chiavi senza gruppo sono quelle di prima dei gruppi: valgono per il gruppo "famiglia".
+const OLD_SONGS_KEY = 'karaoke.songs.v1';
+const OLD_NIGHT_KEY = 'karaoke.serata.v1';
+const songsKey = (group: string) => `karaoke.songs.${group}.v1`;
+const nightKey = (group: string) => `karaoke.serata.${group}.v1`;
 const THEME_KEY = 'karaoke.theme.v1';
 const ORIGINAL_KEY = 'karaoke.original.v1';
 
@@ -81,8 +86,18 @@ export function applySeed(stored: Song[], seedSongs: Song[], now = Date.now()): 
 /** Canzoni di partenza, nel formato nuovo (il seed è nel formato vecchio, vedi people.ts). */
 const seedSongs = () => (seed as unknown as Song[]).map(normalizeSong);
 
-export function loadSongs(): Song[] {
-  const stored = read<Song[]>(SONGS_KEY);
+/** Ci sono canzoni salvate da prima dei gruppi? (telefoni già in uso: sono della famiglia) */
+export const hasOldSongs = () => read<Song[]>(OLD_SONGS_KEY) != null;
+
+/**
+ * Canzoni del gruppo salvate sul telefono. Senza gruppo (nessuna chiave): nessuna canzone.
+ * Il seed (canzoni da Notion) è della famiglia di Ester: vale solo per il gruppo "famiglia".
+ * Gli altri gruppi partono vuoti e prendono le canzoni dal server.
+ */
+export function loadSongs(group: string | null): Song[] {
+  if (!group) return [];
+  if (group !== FAMILY_GROUP_ID) return (read<Song[]>(songsKey(group)) ?? []).map(normalizeSong);
+  const stored = read<Song[]>(songsKey(group)) ?? read<Song[]>(OLD_SONGS_KEY);
   const ver = read<number>(SEED_VER_KEY) ?? 1;
   if (!stored) {
     write(SEED_VER_KEY, SEED_VERSION);
@@ -91,15 +106,18 @@ export function loadSongs(): Song[] {
   // Le canzoni salvate col formato vecchio passano al nuovo (persone + "anche da solo").
   if (ver >= SEED_VERSION) return stored.map(normalizeSong);
   const updated = applySeed(stored, seed as unknown as Song[]);
-  write(SONGS_KEY, updated);
+  write(songsKey(group), updated);
   write(SEED_VER_KEY, SEED_VERSION);
   return updated;
 }
-export const saveSongs = (songs: Song[]) => write(SONGS_KEY, songs);
+export const saveSongs = (group: string, songs: Song[]) => write(songsKey(group), songs);
 
 /** Lo stato della serata vale solo per oggi: il giorno dopo si riparte da zero. */
-export function loadNight(): NightState {
-  const raw = read<Record<string, unknown>>(NIGHT_KEY);
+export function loadNight(group: string | null): NightState {
+  const raw = group
+    ? (read<Record<string, unknown>>(nightKey(group)) ??
+      (group === FAMILY_GROUP_ID ? read<Record<string, unknown>>(OLD_NIGHT_KEY) : null))
+    : null;
   // Formato vecchio (prima della sync della serata): seen era un elenco di id.
   const n: NightState | null = isNight(raw)
     ? raw
@@ -113,7 +131,7 @@ export function loadNight(): NightState {
   if (n && n.date === today()) return n;
   return emptyNight(today(), n?.serata ?? true, n?.serataAt ?? 0);
 }
-export const saveNight = (n: NightState) => write(NIGHT_KEY, n);
+export const saveNight = (group: string, n: NightState) => write(nightKey(group), n);
 
 export type Theme = 'day' | 'night';
 export function loadTheme(): Theme {

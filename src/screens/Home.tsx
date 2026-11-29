@@ -2,7 +2,7 @@ import { Icon } from '../components/Icon';
 import { pool } from '../lib/draw';
 import type { Theme } from '../lib/storage';
 import { statusText, type SyncStatus } from '../lib/sync';
-import { MOODS, PEOPLE, type MoodId, type PersonId, type Song } from '../lib/types';
+import { MOODS, memberIni, memberSolo, type Member, type MoodId, type PersonId, type Song } from '../lib/types';
 
 const moodIcon = { allegra: 'sun', ballare: 'note', gruppo: 'group' } as const;
 
@@ -12,6 +12,10 @@ export function Home(props: {
   syncStatus: SyncStatus;
   onSync: () => void;
   songs: Song[];
+  /** C'è una chiave di famiglia valida? Senza, nessuna canzone. */
+  hasGroup: boolean;
+  /** Componenti del gruppo di famiglia: i nomi nelle bolle. */
+  members: Member[];
   /** Persone scelte in "Chi canta?". */
   people: PersonId[];
   onPeople: (p: PersonId[]) => void;
@@ -23,14 +27,15 @@ export function Home(props: {
   onList: () => void;
   onAdd: () => void;
 }) {
-  const { theme, people, moods, onlyOriginal } = props;
+  const { theme, people, moods, onlyOriginal, members, hasGroup } = props;
   const night = theme === 'night';
   const n = pool(props.songs, { people, moods, serata: false, seen: [], onlyOriginal }).length;
   const filtered = moods.length > 0 || onlyOriginal;
   const what = n === 1 ? '1 sola canzone' : `${filtered ? '' : 'tutte le '}${n} canzoni`;
   const extra = `${moods.length ? ' con questo mood' : ''}${onlyOriginal ? ' in tonalità originale' : ''}`;
-  const poolText =
-    people.length === 0
+  const poolText = !hasGroup
+    ? 'Per vedere le canzoni serve la chiave di famiglia'
+    : people.length === 0
       ? 'Scegli chi canta: anche più di una persona'
       : n === 0
         ? filtered
@@ -38,12 +43,12 @@ export function Home(props: {
           : 'Nessuna canzone per questa combinazione'
         : `Pesco tra ${what}${extra}`;
   // "Ester da sola", "Ester e Vale", "Ester, Mamma e Papà"
-  const chosen = PEOPLE.filter((p) => people.includes(p.id)); // nell'ordine dei bollini
+  const chosen = members.filter((p) => people.includes(p.id)); // nell'ordine dei bollini
   const who =
     chosen.length === 0
       ? ''
       : chosen.length === 1
-        ? `${chosen[0].name} ${chosen[0].solo}`
+        ? `${chosen[0].name} ${memberSolo(chosen[0])}`
         : `${chosen.slice(0, -1).map((p) => p.name).join(', ')} e ${chosen[chosen.length - 1].name}`;
 
   const toggleMood = (id: MoodId) =>
@@ -82,8 +87,14 @@ export function Home(props: {
           <h2 className="h2">Chi canta?</h2>
           {who && <span className="muted">{who}</span>}
         </div>
-        <div className="singers" style={{ gridTemplateColumns: `repeat(${PEOPLE.length}, minmax(0, 1fr))` }}>
-          {PEOPLE.map((o) => {
+        {!hasGroup && (
+          <button type="button" className="btn-glass" onClick={props.onSync}>
+            <Icon name="cloud" stroke={1.5} />
+            Inserisci la chiave di famiglia
+          </button>
+        )}
+        <div className="singers" style={{ gridTemplateColumns: `repeat(${Math.max(members.length, 1)}, minmax(0, 1fr))` }}>
+          {members.map((o) => {
             const sel = people.includes(o.id);
             return (
               <button
@@ -94,7 +105,7 @@ export function Home(props: {
                 onClick={() => props.onPeople(sel ? people.filter((p) => p !== o.id) : [...people, o.id])}
               >
                 <span className="singer__avatar">
-                  {o.ini}
+                  {memberIni(o)}
                   {sel && (
                     <span className="singer__check">
                       <Icon name="check" size={16} stroke={2.4} />
@@ -153,11 +164,11 @@ export function Home(props: {
           Pesca
         </button>
         <div className="grid2">
-          <button type="button" className="btn-glass" onClick={props.onList}>
+          <button type="button" className="btn-glass" onClick={props.onList} disabled={!hasGroup}>
             <Icon name="list" stroke={1.5} />
             Lista
           </button>
-          <button type="button" className="btn-glass" onClick={props.onAdd}>
+          <button type="button" className="btn-glass" onClick={props.onAdd} disabled={!hasGroup}>
             <Icon name="plus" stroke={1.5} />
             Aggiungi
           </button>

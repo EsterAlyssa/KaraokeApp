@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { TopBar } from '../components/Chip';
+import { Icon } from '../components/Icon';
+import type { GroupInfo } from '../lib/group';
 import { statusText, type SyncStatus } from '../lib/sync';
 
 export function SyncSettings({
   code,
+  group,
   status,
   lastSync,
   detail,
@@ -12,6 +15,8 @@ export function SyncSettings({
   onBack,
 }: {
   code: string;
+  /** Il gruppo della chiave (null finché il server non l'ha riconosciuta). */
+  group: GroupInfo | null;
   status: SyncStatus;
   lastSync: number | null;
   /** Motivo tecnico dell'errore, per capire cosa non va. */
@@ -21,13 +26,14 @@ export function SyncSettings({
   onBack: () => void;
 }) {
   const [value, setValue] = useState(code);
+  const [show, setShow] = useState(false);
   const time = lastSync
     ? new Date(lastSync).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
     : null;
 
   return (
     <main className="screen screen--bar">
-      <TopBar title="Sincronizza" onBack={onBack} />
+      <TopBar title="Chiave di famiglia" onBack={onBack} />
       <form
         className="form"
         onSubmit={(e) => {
@@ -36,22 +42,42 @@ export function SyncSettings({
         }}
       >
         <p className="muted body">
-          Con lo stesso codice famiglia, il tuo telefono e quello della mamma vedono le stesse canzoni: quelle
-          cantate, scartate e aggiunte. Senza rete l'app funziona lo stesso e si mette in pari dopo.
+          La chiave di famiglia apre le canzoni del vostro gruppo: chi ha la stessa chiave vede le stesse canzoni,
+          con le stesse tonalità. Senza chiave non si vede nessuna canzone. Senza rete l'app funziona lo stesso
+          e si mette in pari dopo.
         </p>
 
-        <label className="field">
-          Codice famiglia
-          <input
-            type="text"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder="Lo stesso su tutti e due i telefoni"
-            autoCapitalize="none"
-            autoComplete="off"
-            spellCheck={false}
-          />
-        </label>
+        <div className="field">
+          <label htmlFor="family-key">Chiave di famiglia</label>
+          <div className="secret">
+            <input
+              id="family-key"
+              type={show ? 'text' : 'password'}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder="La stessa su tutti i telefoni"
+              autoCapitalize="none"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <button
+              type="button"
+              className="secret__eye"
+              aria-label={show ? 'Nascondi la chiave' : 'Mostra la chiave'}
+              aria-pressed={show}
+              onClick={() => setShow(!show)}
+            >
+              <Icon name={show ? 'eyeOff' : 'eye'} size={24} />
+            </button>
+          </div>
+        </div>
+
+        {group && (
+          <p className="muted body">
+            Gruppo <strong>{group.name}</strong>: {group.members.map((m) => m.name).join(', ')}
+          </p>
+        )}
 
         <div className={`sync-status sync-status--${status}`} role="status">
           <span className="sync-dot" aria-hidden="true" />
@@ -63,12 +89,12 @@ export function SyncSettings({
         {status === 'error' && detail && <p className="muted small">Dettaglio: {detail}</p>}
         {status === 'wrong_code' && (
           <p className="muted small">
-            Deve essere uguale al codice messo su Vercel (FAMILY_CODE). Maiuscole e spazi ai lati non contano.
+            Nessun gruppo ha questa chiave. Maiuscole e spazi ai lati non contano.
           </p>
         )}
 
         <button type="submit" className="btn-primary">
-          Salva codice
+          Salva chiave
         </button>
         {code && (
           <button type="button" className="btn-glass" onClick={onSyncNow}>

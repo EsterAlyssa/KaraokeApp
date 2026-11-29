@@ -3,7 +3,9 @@ import { draw } from './lib/draw';
 import { today } from './lib/format';
 import { mergeSongs } from './lib/merge';
 import { markSeen, mergeNight, nightSignature, restartNight, seenIds, type NightState } from './lib/night';
+import { FAMILY_GROUP_ID, type GroupInfo } from './lib/group';
 import {
+  hasOldSongs,
   loadNight,
   loadOnlyOriginal,
   loadSongs,
@@ -14,9 +16,17 @@ import {
   saveTheme,
   type Theme,
 } from './lib/storage';
-import { getCode, setCode as storeCode, signature, syncAll, type SyncStatus } from './lib/sync';
+import {
+  getCode,
+  loadGroup,
+  saveGroup,
+  setCode as storeCode,
+  signature,
+  syncAll,
+  type SyncStatus,
+} from './lib/sync';
 import { normalizeSong } from './lib/people';
-import type { MoodId, PersonId, Song } from './lib/types';
+import { PEOPLE, setMembers, type Member, type MoodId, type PersonId, type Song } from './lib/types';
 import { Home } from './screens/Home';
 import { Draw, type DrawPhase } from './screens/Draw';
 import { SongList, type ListView } from './screens/SongList';
@@ -28,12 +38,30 @@ type Screen = 'home' | 'draw' | 'list' | 'add' | 'edit' | 'sync';
 /** Ogni quanto ricontrollare le novità dall'altro telefono, con l'app aperta. */
 const POLL_MS = 60_000;
 
+/**
+ * Il gruppo all'apertura. I telefoni già in uso prima dei gruppi (chiave salvata, canzoni salvate,
+ * gruppo ancora sconosciuto) sono della famiglia: così l'app funziona subito anche offline.
+ */
+function initialGroup(): GroupInfo | null {
+  if (!getCode()) return null;
+  const g = loadGroup();
+  if (g) return g;
+  return hasOldSongs() ? { id: FAMILY_GROUP_ID, name: 'Famiglia', members: PEOPLE } : null;
+}
+
+/** Chi è scelto di base in "Chi canta?": i primi due del gruppo. */
+const defaultPeople = (members: Member[]) => members.slice(0, 2).map((m) => m.id);
+
 export default function App() {
   const [theme, setTheme] = useState<Theme>(loadTheme);
-  const [songs, setSongs] = useState<Song[]>(loadSongs);
-  const [night, setNight] = useState(loadNight);
+  const [group, setGroup] = useState<GroupInfo | null>(initialGroup);
+  const groupId = group?.id ?? null;
+  const members = group?.members ?? [];
+  setMembers(members); // per i testi "chi canta" (personName, whoText)
+  const [songs, setSongs] = useState<Song[]>(() => loadSongs(groupId));
+  const [night, setNight] = useState(() => loadNight(groupId));
   const [screen, setScreen] = useState<Screen>('home');
-  const [people, setPeople] = useState<PersonId[]>(['ester', 'mamma']);
+  const [people, setPeople] = useState<PersonId[]>(() => defaultPeople(members));
   const [moods, setMoods] = useState<MoodId[]>([]);
   const [onlyOriginal, setOnlyOriginal] = useState(loadOnlyOriginal);
   const [cur, setCur] = useState<string | null>(null);
@@ -56,6 +84,10 @@ export default function App() {
   songsRef.current = songs;
   const nightRef = useRef(night);
   nightRef.current = night;
+  const groupRef = useRef(group);
+  groupRef.current = group;
+  const codeRef = useRef(code);
+  codeRef.current = code;
   /** Firma di tutto ciò che si sincronizza: canzoni + serata. */
   const fullSig = (list: Song[], n: NightState) => `${signature(list)}#${nightSignature(n)}`;
   const syncedSig = useRef<string | null>(null);
@@ -67,13 +99,35 @@ export default function App() {
     setSyncStatus('syncing');
     const r = await syncAll(songsRef.current, nightRef.current, code);
     inFlight.current = false;
+    if (codeRef.current !== code) return; // nel frattempo la chiave è cambiata: risposta da buttare
     setSyncStatus(r.status);
     setSyncDetail(r.detail ?? '');
-    if (r.status !== 'ok' || !r.songs) return;
+    if (r.status === 'wrong_code') {
+      // Chiave non valida: nessun gruppo, nessuna canzone.
+      saveGroup(null);
+      setGroup(null);
+      setSongs([]);
+      setNight(loadNight(null));
+      return;
+    }
+    if (r.status !== 'ok' || !r.songs || !r.group) return;
     setLastSync(Date.now());
     const serverSongs = r.songs.map(normalizeSong);
     const serverNight = r.night;
+    const g = r.group;
+    saveGroup(g);
     if (serverNight) syncedSig.current = fullSig(serverSongs, serverNight);
+    if (groupRef.current?.id !== g.id) {
+      // Gruppo nuovo (o appena scoperto): riparto dalle sue canzoni salvate su questo telefono.
+      setGroup(g);
+      setMembers(g.members);
+      const mergedSongs = mergeSongs(loadSongs(g.id), serverSongs);
+      setSongs(mergedSongs);
+      setNight(serverNight ? mergeNight(loadNight(g.id), serverNight) : loadNight(g.id));
+      setPeople(defaultPeople(g.members));
+      return;
+    }
+    if (JSON.stringify(groupRef.current) !== JSON.stringify(g)) setGroup(g); // es. nomi cambiati sul server
     // Unisco anche con quello che è cambiato sul telefono mentre la richiesta era in viaggio.
     setSongs((local) => {
       const merged = mergeSongs(local, serverSongs);
@@ -113,8 +167,22 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     saveTheme(theme);
   }, [theme]);
-  useEffect(() => saveSongs(songs), [songs]);
-  useEffect(() => saveNight(night), [night]);
+  // Si salva solo dentro un gruppo: senza chiave non c'è niente da salvare.
+  useEffect(() => {
+    if (groupId) saveSongs(groupId, songs);
+  }, [groupId, songs]);
+  useEffect(() => {
+    if (groupId) saveNight(groupId, night);
+  }, [groupId, night]);
+  // Se cambiano i componenti del gruppo, "Chi canta?" tiene solo chi c'è ancora.
+  useEffect(() => {
+    const ids = members.map((m) => m.id);
+    setPeople((p) => {
+      const kept = p.filter((x) => ids.includes(x));
+      return kept.length === p.length ? p : kept.length ? kept : defaultPeople(members);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [members.map((m) => m.id).join()]);
   useEffect(() => saveOnlyOriginal(onlyOriginal), [onlyOriginal]);
 
   const showToast = useCallback((t: string) => {
@@ -172,11 +240,22 @@ export default function App() {
   };
 
   const saveCode = (c: string) => {
+    if (c === code) {
+      runSync();
+      return;
+    }
     storeCode(c);
+    // Chiave nuova: finché il server non dice di che gruppo è, nessuna canzone
+    // (così le canzoni di un gruppo non finiscono mai in un altro).
+    saveGroup(null);
+    setGroup(null);
+    setSongs([]);
+    setNight(loadNight(null));
+    setCur(null);
     syncedSig.current = null;
     setCode(c);
     setSyncStatus(c ? 'syncing' : 'off');
-    showToast(c ? 'Codice salvato' : 'Sync disattivata');
+    showToast(c ? 'Chiave salvata' : 'Chiave tolta');
   };
 
   const current = songs.find((s) => s.id === cur) ?? null;
@@ -194,6 +273,8 @@ export default function App() {
           syncStatus={syncStatus}
           onSync={() => setScreen('sync')}
           songs={songs}
+          hasGroup={!!group}
+          members={members}
           people={people}
           onPeople={setPeople}
           moods={moods}
@@ -229,6 +310,7 @@ export default function App() {
       {screen === 'list' && (
         <SongList
           songs={songs}
+          members={members}
           saved={listView}
           focusId={focusId}
           onBack={() => {
@@ -249,6 +331,7 @@ export default function App() {
         <AddSong
           key={editing.id}
           initial={editing}
+          members={members}
           defaultPeople={people}
           onBack={() => setScreen('list')}
           onSave={editSong}
@@ -257,6 +340,7 @@ export default function App() {
 
       {screen === 'add' && (
         <AddSong
+          members={members}
           defaultPeople={people}
           onBack={() => setScreen(listView.current ? 'list' : 'home')}
           onSave={addSong}
@@ -266,6 +350,7 @@ export default function App() {
       {screen === 'sync' && (
         <SyncSettings
           code={code}
+          group={group}
           status={syncStatus}
           lastSync={lastSync}
           detail={syncDetail}

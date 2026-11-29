@@ -3,7 +3,7 @@ import { Chip, TopBar } from '../components/Chip';
 import { Icon } from '../components/Icon';
 import { daysSince, keyText, moodText, relDays } from '../lib/format';
 import { singsFor, whoText } from '../lib/people';
-import { MOODS, PEOPLE, type MoodId, type PersonId, type Song } from '../lib/types';
+import { MOODS, type Member, type MoodId, type PersonId, type Song } from '../lib/types';
 
 type Sort = 'old' | 'recent' | 'az';
 
@@ -25,6 +25,7 @@ const SORTS: [Sort, string][] = [
 
 export function SongList({
   songs,
+  members,
   onBack,
   onAdd,
   onEdit,
@@ -32,6 +33,8 @@ export function SongList({
   focusId,
 }: {
   songs: Song[];
+  /** Componenti del gruppo di famiglia (filtro "Chi canta"). */
+  members: Member[];
   onBack: () => void;
   onAdd: () => void;
   onEdit: (id: string) => void;
@@ -130,7 +133,7 @@ export function SongList({
           <div className="filters">
             <span className="label">Chi canta (come nella pesca)</span>
             <div className="chips">
-              {PEOPLE.map((o) => (
+              {members.map((o) => (
                 <Chip
                   key={o.id}
                   selected={fPeople.includes(o.id)}
