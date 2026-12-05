@@ -148,6 +148,10 @@ export function NightDetail(props: {
   onAddSung?: () => void;
   /** Toglie una canzone segnata per sbaglio (chiave `${id}:${at}`). */
   onRemove?: (key: string) => void;
+  /** Serata in corso: canzoni messe per dopo (con «Cantata» e la × per toglierle). */
+  later?: Song[];
+  onSungLater?: (id: string) => void;
+  onUnlater?: (id: string) => void;
 }) {
   const { night: n, members } = props;
   const [asking, setAsking] = useState<string | null>(null);
@@ -194,15 +198,45 @@ export function NightDetail(props: {
           </div>
         </div>
 
+        {props.onAddSung && (
+          <button type="button" className="btn-glass btn-glass--sm" onClick={props.onAddSung}>
+            <Icon name="plus" size={22} />
+            Aggiungi una canzone
+          </button>
+        )}
+
+        {props.later && props.later.length > 0 && (
+          <section className="stack stack--tight">
+            <h3 className="h3">
+              <Icon name="star" size={18} filled /> Per dopo
+            </h3>
+            <ul className="sung">
+              {props.later.map((s) => (
+                <li key={s.id} className="sung__row">
+                  <span className="sung__text">
+                    <span className="sung__title">{s.title}</span>
+                    <span className="muted small">{[s.artist, keyText(s.key)].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  <button type="button" className="sung__btn sung__btn--primary" onClick={() => props.onSungLater?.(s.id)}>
+                    Cantata
+                  </button>
+                  <button
+                    type="button"
+                    className="sung__x"
+                    aria-label={`Togli ${s.title} da quelle per dopo`}
+                    onClick={() => props.onUnlater?.(s.id)}
+                  >
+                    <Icon name="close" size={18} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className="stack stack--tight">
           <h3 className="h3">{plural(songs.length, 'canzone cantata', 'canzoni cantate')}</h3>
           {songs.length === 0 && <p className="muted body">Ancora nessuna canzone: pescate la prima!</p>}
-          {props.onAddSung && (
-            <button type="button" className="btn-glass btn-glass--sm" onClick={props.onAddSung}>
-              <Icon name="plus" size={22} />
-              Aggiungi una canzone cantata
-            </button>
-          )}
           <ol className="sung">
             {songs.map((e, i) => {
               const k = `${e.id}:${e.at}`;
@@ -363,7 +397,7 @@ const norm = (s: string) =>
     .toLowerCase()
     .trim();
 
-/** Foglio "Aggiungi una canzone cantata": per le canzoni cantate senza passare dalla pesca. */
+/** Foglio "Aggiungi una canzone": cantata senza passare dalla pesca, oppure messa per dopo. */
 export function AddSungSheet(props: {
   songs: Song[];
   members: Member[];
@@ -372,6 +406,8 @@ export function AddSungSheet(props: {
   /** Canzoni messe da parte per dopo: proposte per prime. */
   later: string[];
   onAdd: (id: string, who: PersonId[]) => void;
+  /** Mette la canzone per dopo: la volete cantare ma non l'avete ancora chiesta. */
+  onLater: (id: string) => void;
   onCancel: () => void;
 }) {
   const [query, setQuery] = useState('');
@@ -384,10 +420,10 @@ export function AddSungSheet(props: {
   const picked = props.songs.find((s) => s.id === pick) ?? null;
   const toggle = (id: PersonId) => setWho(who.includes(id) ? who.filter((x) => x !== id) : [...who, id]);
   return (
-    <Sheet label="Aggiungi una canzone cantata" onCancel={props.onCancel}>
+    <Sheet label="Aggiungi una canzone" onCancel={props.onCancel}>
       <div className="sheet__head">
-        <h2 className="display display--sm">Avete cantato…</h2>
-        <p className="muted">Una canzone scelta senza pescarla: finisce nella serata.</p>
+        <h2 className="display display--sm">Aggiungi una canzone</h2>
+        <p className="muted">Scelta senza pescarla: già cantata, oppure da cantare più tardi.</p>
       </div>
       <label className="field">
         Canzone
@@ -443,6 +479,15 @@ export function AddSungSheet(props: {
       >
         <Icon name="mic" size={22} stroke={1.7} />
         {picked ? 'Segna come cantata' : 'Scegli la canzone'}
+      </button>
+      <button
+        type="button"
+        className="btn-glass"
+        disabled={!picked || props.later.includes(picked.id)}
+        onClick={() => picked && props.onLater(picked.id)}
+      >
+        <Icon name="star" size={22} />
+        {picked && props.later.includes(picked.id) ? 'È già per dopo' : 'Per dopo'}
       </button>
     </Sheet>
   );

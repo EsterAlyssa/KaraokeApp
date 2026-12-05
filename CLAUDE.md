@@ -172,9 +172,11 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 8. **Profilo** (entra da sinistra) — chi sono, i componenti del gruppo (tocco = "sei tu"), numeri (serate,
    cantate da me o in tutto, locale preferito) e **Le serate** (registro, con quella in corso in cima).
 9. **Dettaglio serata** (entra da destra) — locale, paese, DJ, data e orari, chi ha cantato, canzoni
-   cantate in ordine con chi e tonalità. Per la serata in corso: **"Aggiungi una canzone cantata"**
-   (foglio con ricerca, propone prima quelle per dopo, e "Chi l'ha cantata?"): vale come *La canto*
-   (ultima volta, gradimento +1, non esce più in pesca stasera). La **×** su una canzone cantata
+   cantate in ordine con chi e tonalità. Per la serata in corso: **"Aggiungi una canzone"** (foglio con
+   ricerca, propone prima quelle per dopo, e "Chi l'ha cantata?") con due bottoni: *Segna come cantata*
+   (vale come *La canto*: ultima volta, gradimento +1, non esce più in pesca stasera) e **⭐ Per dopo**
+   (canzone che si vuole cantare ma non ancora chiesta al DJ). Sopra le cantate, la sezione **Per dopo**:
+   ogni canzone ha *Cantata* (segnata cantata da chi è scelto in "Chi canta?" in home) e la × per toglierla. La **×** su una canzone cantata
    (stasera o nel registro) chiede "Toglierla dalla serata?" → *Togli*: sparisce dalla serata e stasera
    torna in pesca (ultima volta e gradimento della canzone restano come sono).
 - **Freccia indietro di Android**: tutte le schermate (Pesca, Lista, Nuova/Modifica canzone, Chiave,
@@ -364,3 +366,5 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   "lapide" `removed` perché la sync non la faccia tornare.
 - 2026-12-05 — Home e fogli nascosti in basso dalla barra di Android sul telefono di Ester: spazio per la
   barra (`--nav-overlay`, `--safe-bottom`) e misure della home sull'altezza visibile (`--vh`).
+- 2026-12-05 — "Aggiungi una canzone" anche per dopo; sezione Per dopo nel dettaglio di stasera con
+  *Cantata* e × (richiesta di Ester).

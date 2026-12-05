@@ -1657,3 +1657,13 @@ body {
   background: var(--danger);
   color: var(--bg);
 }
+.sung__btn--primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.h3 .icon,
+.h3 svg {
+  vertical-align: -2px;
+  color: var(--primary);
+}

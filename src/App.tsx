@@ -429,14 +429,25 @@ export default function App() {
   };
 
   /** Canzone cantata senza pescarla, segnata a mano dal dettaglio di stasera: vale come «La canto». */
-  const addSungByHand = (id: string, who: PersonId[]) => {
+  const markSungByHand = (id: string, who: PersonId[]) => {
     const song = songs.find((s) => s.id === id);
     if (!song || !night.live) return;
     setSongs(songs.map((s) => (s.id === id ? touch(s, { lastSung: today(), score: s.score + 1 }) : s)));
     const now = Date.now();
     setNight((x) => addSung(markSeen(x, id, now), { id, at: now, who, title: song.title, artist: song.artist, key: song.key }));
-    popOv();
     showToast(`«${song.title}» segnata tra le cantate`);
+  };
+  const addSungByHand = (id: string, who: PersonId[]) => {
+    markSungByHand(id, who);
+    popOv();
+  };
+  /** Dal foglio "Avete cantato…": una canzone che si vuole cantare più tardi (non ancora chiesta al DJ). */
+  const addLaterByHand = (id: string) => {
+    const song = songs.find((s) => s.id === id);
+    if (!song || !night.live) return;
+    setNight((n) => setLater(n, id, true, n.draws - LATER_GAP));
+    popOv();
+    showToast(`«${song.title}» messa per dopo`);
   };
 
   const openDetail = (id: string) => {
@@ -636,6 +647,14 @@ export default function App() {
                 members={members}
                 onBack={popOv}
                 onAddSung={live ? () => pushOv('addsung') : undefined}
+                later={
+                  live ? laterIds(night).map((id) => songs.find((s) => s.id === id)).filter((s): s is Song => !!s) : []
+                }
+                onSungLater={(id) => markSungByHand(id, people)}
+                onUnlater={(id) => {
+                  setNight((x) => setLater(x, id, false, x.draws));
+                  showToast('Tolta da quelle per dopo');
+                }}
                 onRemove={(key) => {
                   setNight((x) => removeSung(x, n.id, key));
                   showToast('Tolta dalla serata');
@@ -653,6 +672,7 @@ export default function App() {
           who={people}
           later={laterIds(night)}
           onAdd={addSungByHand}
+          onLater={addLaterByHand}
           onCancel={popOv}
         />
       )}
