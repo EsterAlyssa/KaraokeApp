@@ -240,6 +240,12 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   `clamp(min, …dvh, max)` e si stringono sugli schermi bassi (blocco "layout fisso allo schermo"
   in fondo ad `app.css`). Provata a 375×600, 375×667, 390×844. Se si aggiunge qualcosa alla home,
   riprovare a 375×600. Lista e moduli scorrono solo al loro interno.
+- **Barra dei tasti di Android sopra l'app** (telefono di Ester, Samsung, 2026-12-05): l'app installata si
+  disegna fino al fondo dello schermo, sotto la barra a tre tasti, ma `env(safe-area-inset-bottom)` è 0, e
+  Lista/Aggiungi e il bottone dei fogli finivano nascosti. `src/lib/viewport.ts` se ne accorge (app
+  installata su Android, schermo meno finestra < 40px) e mette `--nav-overlay: 48px`; in CSS si usa
+  `--safe-bottom` (mai `env(safe-area-inset-bottom)` da solo) e le misure della home usano `--vh` = 1%
+  dell'altezza visibile (al posto di `dvh`). Simulazione: 375×780 con `--nav-overlay: 48px`.
 
 ## Da fare / decisioni aperte
 - [x] Stack e prima versione della PWA.
@@ -356,3 +362,5 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   di stasera (richieste di Ester).
 - 2026-12-05 — Si può togliere una canzone cantata segnata per sbaglio (× nel dettaglio serata), con
   "lapide" `removed` perché la sync non la faccia tornare.
+- 2026-12-05 — Home e fogli nascosti in basso dalla barra di Android sul telefono di Ester: spazio per la
+  barra (`--nav-overlay`, `--safe-bottom`) e misure della home sull'altezza visibile (`--vh`).

@@ -76,6 +76,13 @@ input::placeholder {
 
 /* ---------- layout ---------- */
 
+:root {
+  /* Spazio in basso per la barra di Android: vedi src/lib/viewport.ts. */
+  --safe-bottom: max(env(safe-area-inset-bottom), var(--nav-overlay, 0px));
+  /* 1% dell'altezza davvero visibile (senza la barra di Android): le misure della home si basano su questa. */
+  --vh: calc((100dvh - var(--safe-bottom)) / 100);
+}
+
 .app {
   position: relative;
   isolation: isolate;
@@ -85,7 +92,7 @@ input::placeholder {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) var(--safe-bottom) env(safe-area-inset-left);
   transition: background 0.3s ease, color 0.3s ease;
 }
 
@@ -328,7 +335,7 @@ input::placeholder {
   position: absolute;
   left: 16px;
   right: 16px;
-  bottom: calc(20px + env(safe-area-inset-bottom));
+  bottom: calc(20px + var(--safe-bottom));
   background: var(--ink);
   color: var(--bg);
   border-radius: 18px;
@@ -920,50 +927,50 @@ body {
 }
 
 .home {
-  gap: clamp(10px, 2.4dvh, 26px);
-  padding: clamp(14px, 3dvh, 26px) 22px clamp(12px, 2.6dvh, 26px);
+  gap: clamp(10px, calc(2.4 * var(--vh)), 26px);
+  padding: clamp(14px, calc(3 * var(--vh)), 26px) 22px clamp(12px, calc(2.6 * var(--vh)), 26px);
 }
 .home .stack {
-  gap: clamp(8px, 1.5dvh, 14px);
+  gap: clamp(8px, calc(1.5 * var(--vh)), 14px);
 }
 .home .h2 {
-  font-size: clamp(18px, 2.6dvh, 21px);
+  font-size: clamp(18px, calc(2.6 * var(--vh)), 21px);
 }
 .singer {
-  gap: clamp(4px, 0.9dvh, 8px);
+  gap: clamp(4px, calc(0.9 * var(--vh)), 8px);
 }
 .singer__avatar {
-  width: clamp(54px, 9.5dvh, 82px);
-  height: clamp(54px, 9.5dvh, 82px);
-  font-size: clamp(22px, 3.8dvh, 32px);
+  width: clamp(54px, calc(9.5 * var(--vh)), 82px);
+  height: clamp(54px, calc(9.5 * var(--vh)), 82px);
+  font-size: clamp(22px, calc(3.8 * var(--vh)), 32px);
 }
 .singer__avatar--small {
-  font-size: clamp(16px, 2.7dvh, 23px);
+  font-size: clamp(16px, calc(2.7 * var(--vh)), 23px);
 }
 .singer__name {
-  font-size: clamp(16px, 2.2dvh, 18px);
+  font-size: clamp(16px, calc(2.2 * var(--vh)), 18px);
 }
 .mood {
-  min-height: clamp(56px, 10.5dvh, 96px);
-  gap: clamp(4px, 0.9dvh, 8px);
+  min-height: clamp(56px, calc(10.5 * var(--vh)), 96px);
+  gap: clamp(4px, calc(0.9 * var(--vh)), 8px);
   padding: 6px 4px;
 }
 .toggle-row {
   min-height: 52px;
-  padding: clamp(6px, 1.1dvh, 10px) 14px;
+  padding: clamp(6px, calc(1.1 * var(--vh)), 10px) 14px;
 }
 .home .muted.body {
-  font-size: clamp(15px, 2dvh, 17px);
+  font-size: clamp(15px, calc(2 * var(--vh)), 17px);
 }
 .home__actions {
-  gap: clamp(10px, 1.6dvh, 16px);
+  gap: clamp(10px, calc(1.6 * var(--vh)), 16px);
 }
 .btn-hero {
-  height: clamp(62px, 11dvh, 100px);
-  font-size: clamp(24px, 3.6dvh, 30px);
+  height: clamp(62px, calc(11 * var(--vh)), 100px);
+  font-size: clamp(24px, calc(3.6 * var(--vh)), 30px);
 }
 .home .btn-glass {
-  height: clamp(48px, 7dvh, 62px);
+  height: clamp(48px, calc(7 * var(--vh)), 62px);
 }
 
 /* "Chi canta?": una colonna per persona; i cerchi si stringono sia in altezza sia in larghezza. */
@@ -972,15 +979,15 @@ body {
   gap: 8px;
 }
 .singer__avatar {
-  width: clamp(48px, min(9.5dvh, 17vw), 82px);
-  height: clamp(48px, min(9.5dvh, 17vw), 82px);
-  font-size: clamp(20px, min(3.8dvh, 7vw), 32px);
+  width: clamp(48px, min(calc(9.5 * var(--vh)), 17vw), 82px);
+  height: clamp(48px, min(calc(9.5 * var(--vh)), 17vw), 82px);
+  font-size: clamp(20px, min(calc(3.8 * var(--vh)), 7vw), 32px);
 }
 .singer__avatar--small {
-  font-size: clamp(14px, min(2.7dvh, 4.6vw), 23px);
+  font-size: clamp(14px, min(calc(2.7 * var(--vh)), 4.6vw), 23px);
 }
 .singer__name {
-  font-size: clamp(14px, min(2.2dvh, 4.2vw), 18px);
+  font-size: clamp(14px, min(calc(2.2 * var(--vh)), 4.2vw), 18px);
   white-space: nowrap;
 }
 
@@ -1098,7 +1105,7 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: clamp(52px, 8dvh, 68px);
+  min-height: clamp(52px, calc(8 * var(--vh)), 68px);
   border-radius: 22px;
   padding: 6px 12px 6px 8px;
   text-align: left;
@@ -1183,7 +1190,7 @@ body {
   display: flex;
   flex-direction: column;
   background: var(--bg);
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) var(--safe-bottom) env(safe-area-inset-left);
   transition: transform 0.28s ease;
   touch-action: pan-y;
 }
@@ -1443,7 +1450,7 @@ body {
   overflow-y: auto;
   background: var(--card);
   border-radius: 28px 28px 0 0;
-  padding: 10px 20px calc(22px + env(safe-area-inset-bottom));
+  padding: 10px 20px calc(22px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
   gap: 14px;
