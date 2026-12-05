@@ -30,7 +30,7 @@ di chi canta, dell'atmosfera e di cosa si è cantato di recente.
 ## Dove stanno le cose
 | Cosa | Dove |
 |---|---|
-| Mockup interattivo (canvas Design) | https://claude.ai/artifact/MRqQUyhtPGPqzRv4C3xhd5 — artboard `Main.dc.html` (tema giorno) e `Notte.dc.html` (tema notte), 390×844; seconda fila "Modalità serata e profilo" (`Serata*.dc.html`, colori Material veri; allineata al codice il 2026-12-05: Stasera con Per dopo, Aggiungi una canzone, Le canzoni con la stella) |
+| Mockup interattivo (canvas Design) | https://claude.ai/artifact/MRqQUyhtPGPqzRv4C3xhd5 — artboard `Main.dc.html` (tema giorno) e `Notte.dc.html` (tema notte), 390×844; seconda fila "Modalità serata e profilo" (`Serata*.dc.html`, colori Material veri; allineata al codice il 2026-12-05: Stasera con Per dopo, Aggiungi una canzone, Le canzoni con la stella); terza fila "Versione semplice" (`Semplice*.dc.html`): proposta di interfaccia per chi è abituato alla lista, non ancora nell'app |
 | Tema colori Material (export Material Theme Builder, seed `#A8EBF1`) | `design/material-theme.json` |
 | Token colore per Penpot (palette tonali + schemi) | `design/penpot-tokens.json` |
 | Canzoni originali (fonte dell'import) | Notion › Karaoke › *Con mamma*, *Mie*, *Solo mamma*, *Di gruppo*, *Vale* + liste vecchie incollate da Ester (duetti con la mamma, solo sue, "Mamma", "Papà"): tutto in `scripts/notion-import.mjs`. |
@@ -382,3 +382,7 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   sync che riparte subito se si tocca qualcosa mentre è in viaggio.
 - 2026-12-05 — Mockup della serata allineato al codice (nuovi riquadri Stasera, Aggiungi una canzone, Le canzoni ⭐).
 - 2026-12-05 — Le canzoni: filtro per chi canta sempre visibile, ordinamento a tendina + Filtri su una riga.
+- 2026-12-05 — Mockup "Versione semplice" (per un 60enne abituato alla lista): parole al posto delle icone,
+  niente swipe, una cosa per schermata (atmosfera/tonalità originale/sync/tema in Impostazioni), testo grande,
+  tonalità a parole («−3 · più bassa»), schermata «Dite al DJ», Stasera con due liste, niente profilo.
+  Solo proposta: se piace, nell'app sarebbe un'impostazione per telefono («Modalità semplice»).
