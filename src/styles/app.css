@@ -103,22 +103,21 @@ input::placeholder {
   pointer-events: none;
 }
 .blob--1 {
-  width: 300px;
-  height: 300px;
-  background: var(--blob1);
-  filter: blur(70px);
+  /* Sfumatura disegnata una volta sola (prima era filter: blur, ricalcolato a ogni animazione). */
+  width: 440px;
+  height: 440px;
+  background: radial-gradient(closest-side, var(--blob1), color-mix(in srgb, var(--blob1) 40%, transparent) 55%, transparent);
   opacity: 0.55;
-  top: -90px;
-  right: -110px;
+  top: -160px;
+  right: -180px;
 }
 .blob--2 {
-  width: 320px;
-  height: 320px;
-  background: var(--blob2);
-  filter: blur(80px);
+  width: 480px;
+  height: 480px;
+  background: radial-gradient(closest-side, var(--blob2), color-mix(in srgb, var(--blob2) 40%, transparent) 55%, transparent);
   opacity: 0.6;
-  bottom: 60px;
-  left: -140px;
+  bottom: -20px;
+  left: -220px;
 }
 
 .screen {
@@ -215,8 +214,6 @@ input::placeholder {
   border: 1px solid var(--glass-border);
   background: var(--glass-strong);
   box-shadow: var(--soft);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
 }
 
 .round {
@@ -262,8 +259,6 @@ input::placeholder {
   border: 1px solid var(--glass-border);
   background: var(--glass-strong);
   box-shadow: var(--soft);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   color: var(--ink);
   font-size: 19px;
 }
@@ -536,8 +531,6 @@ input::placeholder {
   border-radius: 30px;
   border: 1px solid var(--glass-border);
   background: var(--glass);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
   box-shadow: var(--shadow);
   padding: 26px 24px;
   display: flex;
@@ -1680,3 +1673,10 @@ body {
   vertical-align: -2px;
   color: var(--primary);
 }
+
+/* ---------- velocità ----------
+   Niente backdrop-filter (il "vetro" sfocato): lo sfondo dietro è già una sfumatura morbida, quindi
+   l'aspetto non cambia, ma sui telefoni Android la sfocatura ricalcolata a ogni scorrimento e
+   trascinamento della card era la parte più pesante.
+   (Provato content-visibility sulla lista: più leggera, ma la lista non ritrova più il punto giusto
+   dopo Modifica, quindi niente.) */

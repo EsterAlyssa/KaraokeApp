@@ -232,6 +232,10 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - Tema **Material** (seed `#A8EBF1`, verde acqua), giorno = schema light, notte = schema dark.
   Il mockup usava una palette indaco provvisoria: nell'app è già sostituita.
 - Layout, forme (vetro, card che si trascina, pulsante Pesca grande) e testi come nel mockup.
+- **Velocità (2026-12-05):** niente `backdrop-filter` (il vetro sfocato) e niente `filter: blur` sulle macchie
+  di colore dello sfondo (ora `radial-gradient`): l'aspetto è lo stesso, ma su Android la sfocatura
+  ricalcolata a ogni scorrimento/trascinamento era la parte più pesante. Non rimetterli. Provato
+  `content-visibility` sulla lista: rompe il ritorno al punto giusto dopo Modifica, scartato.
 - **Icona dell'app** ("duetto di dadi", scelta da Ester): due microfoni con la testa a dado, speculari
   e distanziati, uno verde acqua (#9DF0F8) e uno azzurro (#D7E3FF), con una nota musicale bianca in mezzo,
   su fondo #00696F. Sorgente: `design/icone/d-duetto-dadi.svg`, copiata in `public/favicon.svg`; le PNG si
@@ -369,3 +373,4 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   barra (`--nav-overlay`, `--safe-bottom`) e misure della home sull'altezza visibile (`--vh`).
 - 2026-12-05 — "Aggiungi una canzone" anche per dopo; sezione Per dopo nel dettaglio di stasera con
   *Cantata* e × (richiesta di Ester).
+- 2026-12-05 — App più veloce sul telefono: tolte le sfocature (vetro e sfondo), stesso aspetto.
