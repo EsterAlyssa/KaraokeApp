@@ -52,13 +52,20 @@ import { CloseSheet, NightDetail, Profile, StartSheet } from './screens/Profile'
 
 type Screen = 'home' | 'draw' | 'list' | 'add' | 'edit' | 'sync';
 
-/**
- * Pannelli sopra la home: profilo, dettaglio di una serata, fogli Inizia/Chiudi serata.
- * Ognuno è una voce nella cronologia del browser, così la freccia indietro di Android
- * torna alla schermata di prima invece di uscire dall'app.
- */
+/** Pannelli sopra la home: profilo, dettaglio di una serata, fogli Inizia/Chiudi serata. */
 type Overlay = 'profile' | 'detail' | 'start' | 'close';
-const ovOf = (state: unknown): Overlay[] => (state as { ov?: Overlay[] } | null)?.ov ?? [];
+
+/**
+ * Dove si è: le schermate aperte una sopra l'altra a partire dalla home (vuoto = home) e i pannelli.
+ * Ogni passo è una voce nella cronologia del browser (history.pushState), così la freccia indietro
+ * di Android torna alla schermata di prima invece di uscire dall'app. I pulsanti ← fanno history.back().
+ */
+type Nav = { stack: Screen[]; ov: Overlay[] };
+const HOME: Nav = { stack: [], ov: [] };
+const navOf = (state: unknown): Nav => {
+  const n = state as Partial<Nav> | null;
+  return { stack: Array.isArray(n?.stack) ? n.stack : [], ov: Array.isArray(n?.ov) ? n.ov : [] };
+};
 
 /** Una canzone messa da parte torna in pesca da questa pescata in poi (una canzone in mezzo). */
 const LATER_GAP = 2;
@@ -99,8 +106,7 @@ export default function App() {
   const [isLater, setIsLater] = useState(false);
   const [me, setMe] = useState<string | null>(loadMe);
   const [ov, setOv] = useState<Overlay[]>([]);
-  const ovRef = useRef(ov);
-  ovRef.current = ov;
+  const nav = useRef<Nav>(HOME);
   const [detailId, setDetailId] = useState<string | null>(null);
   /** Swipe del profilo: di quanti pixel è trascinato (verso destra per aprire, verso sinistra per chiudere). */
   const [pull, setPull] = useState(0);
@@ -244,25 +250,46 @@ export default function App() {
     };
   }, []);
 
-  // ---- pannelli e freccia indietro ----
+  // ---- navigazione e freccia indietro ----
+  /** Mostra la posizione `n` (senza toccare la cronologia). */
+  const apply = (n: Nav) => {
+    nav.current = n;
+    setScreen(n.stack[n.stack.length - 1] ?? 'home');
+    setOv(n.ov);
+    setPull(0);
+    if (!n.stack.length) {
+      // Tornando in home la lista riparte da capo.
+      listView.current = null;
+      setFocusId(null);
+    }
+  };
   useEffect(() => {
-    // Dopo un ricaricamento i pannelli ripartono chiusi.
-    if (ovOf(window.history.state).length) window.history.replaceState(null, '');
-    const onPop = (e: PopStateEvent) => {
-      setOv(ovOf(e.state));
-      setPull(0);
-    };
+    // Dopo un ricaricamento si riparte dalla home.
+    if (window.history.state) window.history.replaceState(null, '');
+    const onPop = (e: PopStateEvent) => apply(navOf(e.state));
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const pushOv = (o: Overlay) => {
-    const next = [...ovRef.current, o];
-    window.history.pushState({ ov: next }, '');
-    setOv(next);
+  const pushNav = (n: Nav) => {
+    window.history.pushState(n, '');
+    apply(n);
   };
-  const popOv = () => {
-    if (ovRef.current.length) window.history.back();
+  /** Apre una schermata sopra quella attuale. */
+  const go = (scr: Screen) => pushNav({ stack: [...nav.current.stack, scr], ov: [] });
+  /** Sostituisce la schermata attuale (senza aggiungere un passo indietro). */
+  const replaceTop = (scr: Screen) => {
+    const n = { stack: [...nav.current.stack.slice(0, -1), scr], ov: [] };
+    window.history.replaceState(n, '');
+    apply(n);
   };
+  /** Indietro di un passo, come la freccia di Android. */
+  const back = () => {
+    if (nav.current.stack.length || nav.current.ov.length) window.history.back();
+    else apply(HOME);
+  };
+  const pushOv = (o: Overlay) => pushNav({ stack: nav.current.stack, ov: [...nav.current.ov, o] });
+  const popOv = back;
   const top = ov[ov.length - 1];
   const profileOpen = ov.includes('profile');
 
@@ -312,9 +339,12 @@ export default function App() {
   /** Pesca con la serata `n` (già aggiornata con l'ultima canzone vista, se serve). */
   const doDraw = (list: Song[], n: NightState) => {
     const num = n.draws + 1;
-    const prefer = laterIds(n).filter((id) => num - (n.live?.later[id]?.draw ?? 0) >= LATER_GAP);
-    const r = draw(list, { people, moods, onlyOriginal, serata: n.serata, seen: seenIds(n), prefer }, num, cur);
-    setScreen('draw');
+    const lat = n.live?.later ?? {};
+    const prefer = laterIds(n).filter((id) => num - lat[id].draw >= LATER_GAP);
+    // Una canzone già vista stasera ma rimessa "per dopo" (dalla lista) torna in pesca.
+    const seen = seenIds(n).filter((id) => !(lat[id]?.on && lat[id].at > n.seen[id]));
+    const r = draw(list, { people, moods, onlyOriginal, serata: n.serata, seen, prefer }, num, cur);
+    if (nav.current.stack[nav.current.stack.length - 1] !== 'draw') go('draw');
     if (!r) {
       setPhase('empty');
       setNight(n);
@@ -362,6 +392,17 @@ export default function App() {
     doDraw(songs, setLater(night, cur, true, night.draws));
   };
 
+  /** ⭐ dalla lista: "la cantiamo quella?" → la pesca la propone alla prossima pescata. */
+  const toggleLaterFromList = (id: string) => {
+    if (!night.live) {
+      showToast('Inizia una serata per mettere da parte le canzoni');
+      return;
+    }
+    const on = !laterIds(night).includes(id);
+    setNight((n) => setLater(n, id, on, n.draws - LATER_GAP));
+    showToast(on ? 'Per dopo: esce alla prossima pescata' : 'Tolta da quelle per dopo');
+  };
+
   const startNightWith = (info: { locale: string; paese: string; dj: string }) => {
     setNight((n) => startLive(n, info));
     popOv();
@@ -382,14 +423,16 @@ export default function App() {
   const addSong = (song: Song) => {
     setSongs((list) => [...list, { ...song, updatedAt: Date.now() }]);
     setFocusId(song.id);
-    setScreen('list');
+    // Da "Le canzoni" si torna alla lista; dalla home la lista prende il posto di "Nuova canzone".
+    if (nav.current.stack[nav.current.stack.length - 2] === 'list') back();
+    else replaceTop('list');
     showToast(`Aggiunta: ${song.title}`);
   };
 
   const editSong = (song: Song) => {
     setSongs((list) => list.map((s) => (s.id === song.id ? { ...song, updatedAt: Date.now() } : s)));
     setFocusId(song.id);
-    setScreen('list');
+    back();
     showToast(`Modificata: ${song.title}`);
   };
 
@@ -425,7 +468,7 @@ export default function App() {
           theme={theme}
           onToggleTheme={() => setTheme((t) => (t === 'night' ? 'day' : 'night'))}
           syncStatus={syncStatus}
-          onSync={() => setScreen('sync')}
+          onSync={() => go('sync')}
           songs={songs}
           hasGroup={!!group}
           members={members}
@@ -436,8 +479,8 @@ export default function App() {
           onlyOriginal={onlyOriginal}
           onOnlyOriginal={setOnlyOriginal}
           onDraw={startDraw}
-          onList={() => setScreen('list')}
-          onAdd={() => setScreen('add')}
+          onList={() => go('list')}
+          onAdd={() => go('add')}
           me={members.find((m) => m.id === me) ?? null}
           onProfile={() => {
             pulledIn.current = false;
@@ -478,7 +521,7 @@ export default function App() {
           onLater={later}
           onNext={startDraw}
           onRestart={() => doDraw(songs, restartNight(night))}
-          onHome={() => setScreen('home')}
+          onHome={back}
         />
       )}
 
@@ -488,16 +531,14 @@ export default function App() {
           members={members}
           saved={listView}
           focusId={focusId}
-          onBack={() => {
-            listView.current = null;
-            setFocusId(null);
-            setScreen('home');
-          }}
-          onAdd={() => setScreen('add')}
+          onBack={back}
+          onAdd={() => go('add')}
+          later={night.live ? laterIds(night) : null}
+          onLater={toggleLaterFromList}
           onEdit={(id) => {
             setEditId(id);
             setFocusId(id);
-            setScreen('edit');
+            go('edit');
           }}
         />
       )}
@@ -508,7 +549,7 @@ export default function App() {
           initial={editing}
           members={members}
           defaultPeople={people}
-          onBack={() => setScreen('list')}
+          onBack={back}
           onSave={editSong}
         />
       )}
@@ -517,7 +558,7 @@ export default function App() {
         <AddSong
           members={members}
           defaultPeople={people}
-          onBack={() => setScreen(listView.current ? 'list' : 'home')}
+          onBack={back}
           onSave={addSong}
         />
       )}
@@ -531,7 +572,7 @@ export default function App() {
           detail={syncDetail}
           onSaveCode={saveCode}
           onSyncNow={runSync}
-          onBack={() => setScreen('home')}
+          onBack={back}
         />
       )}
 

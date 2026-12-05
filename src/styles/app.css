@@ -1550,3 +1550,33 @@ body {
     min-height: 48px;
   }
 }
+
+/* ⭐ "Per dopo" nella lista (solo con una serata in corso) */
+.song-wrap {
+  position: relative;
+}
+.song-wrap--star .song__meta {
+  padding-right: 48px;
+}
+.song__star {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.song__star[aria-pressed='true'] {
+  color: var(--primary);
+  background: var(--accent);
+}
+.list .muted.small svg {
+  vertical-align: -2px;
+}

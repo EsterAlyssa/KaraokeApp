@@ -31,6 +31,8 @@ export function SongList({
   onEdit,
   saved,
   focusId,
+  later,
+  onLater,
 }: {
   songs: Song[];
   /** Componenti del gruppo di famiglia (filtro "Chi canta"). */
@@ -42,6 +44,9 @@ export function SongList({
   saved: MutableRefObject<ListView | null>;
   /** Canzone appena modificata o aggiunta: se non si vede, la lista ci scorre sopra. */
   focusId?: string | null;
+  /** Canzoni messe da parte per dopo nella serata in corso (null = nessuna serata: niente stelle). */
+  later: string[] | null;
+  onLater: (id: string) => void;
 }) {
   const v = saved.current;
   const [query, setQuery] = useState(v?.query ?? '');
@@ -170,38 +175,56 @@ export function SongList({
           if (saved.current) saved.current.scrollTop = scrollTop.current;
         }}
       >
+        {later && (
+          <p className="muted small">
+            <Icon name="star" size={15} /> Tocca la stella per proporla alla prossima pescata
+          </p>
+        )}
         <p className="muted small">
           {list.length === songs.length ? `${songs.length} canzoni` : `${list.length} di ${songs.length} canzoni`}
         </p>
         {list.map((s) => {
           const d = daysSince(s.lastSung);
+          const isLater = !!later?.includes(s.id);
           return (
-            <button
-              key={s.id}
-              data-id={s.id}
-              type="button"
-              className="song glass"
-              aria-label={`Modifica ${s.title}${s.artist ? `, ${s.artist}` : ''}`}
-              onClick={() => onEdit(s.id)}
-            >
-              <div className="song__top">
-                <div className="song__titles">
-                  <span className="song__title">{s.title}</span>
-                  {s.artist && <span className="muted song__artist">{s.artist}</span>}
+            <div key={s.id} className={`song-wrap${later ? ' song-wrap--star' : ''}`}>
+              <button
+                data-id={s.id}
+                type="button"
+                className="song glass"
+                aria-label={`Modifica ${s.title}${s.artist ? `, ${s.artist}` : ''}`}
+                onClick={() => onEdit(s.id)}
+              >
+                <div className="song__top">
+                  <div className="song__titles">
+                    <span className="song__title">{s.title}</span>
+                    {s.artist && <span className="muted song__artist">{s.artist}</span>}
+                  </div>
+                  <span className="key-pill" aria-label={`Tonalità ${keyText(s.key)}`}>
+                    {keyText(s.key)}
+                  </span>
                 </div>
-                <span className="key-pill" aria-label={`Tonalità ${keyText(s.key)}`}>
-                  {keyText(s.key)}
-                </span>
-              </div>
-              <div className="song__meta">
-                <span className={`song__last${d == null ? ' song__last--never' : ''}`}>
-                  <Icon name="clock" size={16} />
-                  {relDays(d)}
-                </span>
-                <span>{whoText(s)}</span>
-                {s.moods.length > 0 && <span className="tag">{moodText(s)}</span>}
-              </div>
-            </button>
+                <div className="song__meta">
+                  <span className={`song__last${d == null ? ' song__last--never' : ''}`}>
+                    <Icon name="clock" size={16} />
+                    {relDays(d)}
+                  </span>
+                  <span>{whoText(s)}</span>
+                  {s.moods.length > 0 && <span className="tag">{moodText(s)}</span>}
+                </div>
+              </button>
+              {later && (
+                <button
+                  type="button"
+                  className="song__star"
+                  aria-pressed={isLater}
+                  aria-label={`${isLater ? 'Togli da' : 'Metti tra'} quelle per dopo: ${s.title}`}
+                  onClick={() => onLater(s.id)}
+                >
+                  <Icon name="star" size={24} filled={isLater} stroke={1.6} />
+                </button>
+              )}
+            </div>
           );
         })}
         {list.length === 0 && <p className="muted center body">Nessuna canzone con questi filtri.</p>}
