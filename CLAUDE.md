@@ -111,7 +111,9 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
     si sommano. Scrittura con `ifMatch` (ETag): se l'altro telefono ha salvato nel frattempo,
     il server rilegge e riunisce (fino a 4 tentativi).
   - Quando: dopo ogni modifica (1,2 s di attesa), all'apertura, al ritorno della rete,
-    quando si torna sull'app e ogni minuto con l'app aperta.
+    quando si torna sull'app e ogni minuto con l'app aperta. Una modifica fatta mentre una sync è in
+    viaggio fa ripartire la sync appena finisce (`again` in App.tsx; prima aspettava il minuto dopo e
+    a schermo spento non partiva: "per dopo" della mamma che non arrivavano, 2026-12-05).
   - Chiave di famiglia sul telefono in `karaoke.family.v1`; pallino di stato sul pulsante nuvola in home.
     Nel campo la chiave è nascosta (tipo password) con l'**occhietto** per mostrarla/nasconderla.
   - Limite noto: se tutti e due i telefoni cambiano la *stessa* canzone offline, resta la modifica
@@ -150,17 +152,18 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
    DJ; tocco → dettaglio di stasera) con *Chiudi*. **Swipe verso destra** sulla home → Profilo.
 2. **Pescata** — card della canzone (titolo, artista, tonalità, ultima volta cantata,
    chi canta). Swipe/pulsanti: *Un'altra* (scarta), **⭐ Dopo** e *La canto*.
-   *Dopo* (solo con una serata in corso): mette da parte la canzone; torna come prima pescata dalla
-   pescata dopo la prossima (`LATER_GAP` in App.tsx), con la scritta "L'avevate messa da parte".
-   Cantata o scartata, non è più "per dopo". Senza serata in corso: avviso "Inizia una serata…".
+   *Dopo* (solo con una serata in corso): mette la canzone nella lista **Per dopo** di "Stasera".
+   **Le canzoni per dopo non escono mai in pesca** (decisione di Ester, 2026-12-05: prima tornavano come
+   prima pescata su tutti e due i telefoni, e se l'altro telefono la scartava spariva per tutti).
+   Si cantano dalla lista Per dopo (*Cantata*) o si tolgono con la ×. Senza serata in corso: avviso
+   "Inizia una serata…".
    Stato vuoto: "Finite le canzoni" → *Cambia filtri* / *Ricomincia la serata*.
 3. **Le canzoni** — elenco con ricerca, filtri (cantante, mood, "mai cantata") e
    ordinamento (da più tempo / più recenti / A–Z). Dopo Modifica o Aggiungi la lista torna com'era
    (scorrimento, ricerca, filtri, ordine; se la canzone toccata non si vede, ci scorre sopra).
    Tornando in home la lista riparte da capo.
-   Con una serata in corso ogni canzone ha una **⭐ stella** ("la cantiamo quella?"): la mette per dopo e
-   la pesca la propone **alla pescata successiva** (se va bene per "Chi canta?" e i filtri; se era già
-   uscita stasera torna lo stesso). Di nuovo la stella = tolta.
+   Con una serata in corso ogni canzone ha una **⭐ stella** ("la cantiamo quella?"): la mette per dopo
+   (lista Per dopo di "Stasera", fuori dalla pesca). Di nuovo la stella = tolta.
 4. **Nuova canzone** — titolo, artista, tonalità, chi la canta, mood → *Salva canzone*.
 5. **Modifica canzone** — si apre toccando una canzone in *Le canzoni*; stesso modulo già compilato,
    in più "Segna come mai cantata". Tonalità da −12 a +12. "Chi la canta": bollini persona (anche più
@@ -374,3 +377,5 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - 2026-12-05 — "Aggiungi una canzone" anche per dopo; sezione Per dopo nel dettaglio di stasera con
   *Cantata* e × (richiesta di Ester).
 - 2026-12-05 — App più veloce sul telefono: tolte le sfocature (vetro e sfondo), stesso aspetto.
+- 2026-12-05 — Pesca in serata: le canzoni "per dopo" non escono più in pesca (stanno in "Stasera");
+  sync che riparte subito se si tocca qualcosa mentre è in viaggio.

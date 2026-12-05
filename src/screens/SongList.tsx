@@ -177,7 +177,7 @@ export function SongList({
       >
         {later && (
           <p className="muted small">
-            <Icon name="star" size={15} /> Tocca la stella per proporla alla prossima pescata
+            <Icon name="star" size={15} /> Tocca la stella per metterla tra quelle per dopo
           </p>
         )}
         <p className="muted small">

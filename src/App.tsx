@@ -143,13 +143,24 @@ export default function App() {
   const fullSig = (list: Song[], n: NightState) => `${signature(list)}#${nightSignature(n)}`;
   const syncedSig = useRef<string | null>(null);
   const inFlight = useRef(false);
+  /** Una modifica arrivata mentre la sync era in viaggio: si rifà subito dopo (prima aspettava un minuto). */
+  const again = useRef(false);
+  const runSyncRef = useRef<() => void>(() => {});
 
   const runSync = useCallback(async () => {
-    if (!code || inFlight.current) return;
+    if (!code) return;
+    if (inFlight.current) {
+      again.current = true;
+      return;
+    }
     inFlight.current = true;
     setSyncStatus('syncing');
     const r = await syncAll(songsRef.current, nightRef.current, code);
     inFlight.current = false;
+    if (again.current) {
+      again.current = false;
+      window.setTimeout(() => runSyncRef.current(), 300);
+    }
     if (codeRef.current !== code) return; // nel frattempo la chiave è cambiata: risposta da buttare
     setSyncStatus(r.status);
     setSyncDetail(r.detail ?? '');
@@ -191,6 +202,8 @@ export default function App() {
       });
     }
   }, [code]);
+
+  runSyncRef.current = runSync;
 
   // Dopo ogni modifica locale: sync (con una piccola attesa per raggruppare i tocchi).
   useEffect(() => {
@@ -352,11 +365,9 @@ export default function App() {
   /** Pesca con la serata `n` (già aggiornata con l'ultima canzone vista, se serve). */
   const doDraw = (list: Song[], n: NightState) => {
     const num = n.draws + 1;
-    const lat = n.live?.later ?? {};
-    const prefer = laterIds(n).filter((id) => num - lat[id].draw >= LATER_GAP);
-    // Una canzone già vista stasera ma rimessa "per dopo" (dalla lista) torna in pesca.
-    const seen = seenIds(n).filter((id) => !(lat[id]?.on && lat[id].at > n.seen[id]));
-    const r = draw(list, { people, moods, onlyOriginal, serata: n.serata, seen, prefer }, num, cur);
+    // Le canzoni "per dopo" non escono in pesca: stanno nella lista di "Stasera" (decisione di Ester).
+    const seen = [...new Set([...seenIds(n), ...laterIds(n)])];
+    const r = draw(list, { people, moods, onlyOriginal, serata: n.serata, seen }, num, cur);
     if (nav.current.stack[nav.current.stack.length - 1] !== 'draw') go('draw');
     if (!r) {
       setPhase('empty');
@@ -390,9 +401,7 @@ export default function App() {
     if (!cur) return;
     const next = songs.map((s) => (s.id === cur ? touch(s, { score: s.score - 1 }) : s));
     setSongs(next);
-    // Scartata: se era messa da parte per dopo, non lo è più.
-    const n = night.live?.later[cur]?.on ? setLater(night, cur, false, night.draws) : night;
-    doDraw(next, markSeen(n, cur));
+    doDraw(next, markSeen(night, cur));
   };
 
   const later = () => {
@@ -401,7 +410,7 @@ export default function App() {
       showToast('Inizia una serata per mettere da parte le canzoni');
       return;
     }
-    showToast('Messa da parte: torna tra un po\'');
+    showToast('Messa per dopo: la trovi in «Stasera»');
     doDraw(songs, setLater(night, cur, true, night.draws));
   };
 
@@ -413,7 +422,7 @@ export default function App() {
     }
     const on = !laterIds(night).includes(id);
     setNight((n) => setLater(n, id, on, n.draws - LATER_GAP));
-    showToast(on ? 'Per dopo: esce alla prossima pescata' : 'Tolta da quelle per dopo');
+    showToast(on ? 'Messa per dopo: la trovi in «Stasera»' : 'Tolta da quelle per dopo');
   };
 
   const startNightWith = (info: { locale: string; paese: string; dj: string }) => {
