@@ -1,8 +1,49 @@
-// La "serata": cosa si è già visto stasera e quante pescate si sono fatte.
+// La "serata": cosa si è già visto stasera, la serata al locale in corso e il registro delle serate.
 // Condivisa tra i telefoni con la sync (vedi api/sync.ts). Usata sia dall'app sia dal server.
+import type { PersonId } from './types';
+
+/** Una canzone cantata durante una serata al locale. */
+export interface SungEntry {
+  id: string; // id della canzone
+  at: number; // quando (ms)
+  who: PersonId[]; // chi l'ha cantata (le persone scelte in "Chi canta?")
+  // Copia di titolo, artista e tonalità di quel momento: il registro resta leggibile anche se la canzone cambia.
+  title: string;
+  artist: string;
+  key: number;
+}
+
+/** "Dopo": canzone messa da parte stasera, la pesca la ripropone per prima. */
+export interface LaterMark {
+  at: number; // ultima modifica (ms): vince la più recente
+  on: boolean; // false = tolta (cantata o tolta a mano)
+  /** Numero di pescata in cui è stata messa da parte: torna da quella dopo la prossima. */
+  draw: number;
+}
+
+/** Dati della serata al locale (inizia con "Inizia serata", finisce con "Chiudi serata"). */
+export interface NightInfo {
+  id: string;
+  startedAt: number;
+  locale: string;
+  paese: string;
+  dj: string;
+  /** Quando sono stati cambiati locale/paese/DJ (ms): vince l'ultima modifica. */
+  infoAt: number;
+  /** Canzoni cantate, per chiave `${id}:${at}` (così l'unione tra telefoni è una semplice somma). */
+  sung: Record<string, SungEntry>;
+}
+export interface LiveNight extends NightInfo {
+  later: Record<string, LaterMark>;
+}
+export interface PastNight extends NightInfo {
+  closedAt: number;
+  /** true = chiusa da sola a mezzogiorno (nessuno ha premuto "Chiudi serata"). */
+  auto?: boolean;
+}
 
 export interface NightState {
-  /** Giorno della serata (YYYY-MM-DD). Il giorno dopo si riparte da zero. */
+  /** "Giorno" della serata (YYYY-MM-DD), da mezzogiorno a mezzogiorno: vedi nightDay. */
   date: string;
   /** Canzoni già viste stasera: id -> quando (ms). */
   seen: Record<string, number>;
@@ -14,6 +55,27 @@ export interface NightState {
   serata: boolean;
   /** Quando è stato cambiato l'interruttore serata (ms): vince l'ultima scelta. */
   serataAt: number;
+  // Campi aggiunti il 2026-12-05: facoltativi, le versioni vecchie dell'app non li conoscono.
+  /** Serata al locale in corso (null/assente = nessuna). */
+  live?: LiveNight | null;
+  /** Registro delle serate chiuse, dalla più recente. */
+  history?: PastNight[];
+}
+
+const HOUR = 3_600_000;
+const pad = (n: number) => String(n).padStart(2, '0');
+const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/**
+ * Le serate sono a cavallo della mezzanotte: il "giorno" della serata va da mezzogiorno a mezzogiorno.
+ * Sabato 23:30 e domenica 01:00 sono la stessa serata (sabato).
+ */
+export const nightDay = (t = Date.now()) => ymd(new Date(t - 12 * HOUR));
+
+/** Una serata dimenticata aperta si chiude da sola il mezzogiorno dopo. */
+export function liveDeadline(startedAt: number): number {
+  const d = new Date(startedAt - 12 * HOUR);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12).getTime();
 }
 
 export const emptyNight = (date: string, serata = true, serataAt = 0): NightState => ({
@@ -34,13 +96,144 @@ export const markSeen = (n: NightState, id: string, now = Date.now()): NightStat
 
 export const restartNight = (n: NightState, now = Date.now()): NightState => ({ ...n, seen: {}, resetAt: now });
 
+/** Il registro con la serata in corso esclusa. */
+export const historyOf = (n: NightState) => n.history ?? [];
+
+export const newId = () =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+/** "Inizia serata": serata nuova, e le canzoni viste prima tornano in pesca. */
+export function startLive(n: NightState, info: { locale: string; paese: string; dj: string }, now = Date.now()): NightState {
+  const live: LiveNight = { id: newId(), startedAt: now, ...info, infoAt: now, sung: {}, later: {} };
+  return { ...restartNight(n, now), live };
+}
+
+const toPast = (l: LiveNight, closedAt: number, auto: boolean): PastNight => {
+  const { later: _later, ...rest } = l;
+  return auto ? { ...rest, closedAt, auto } : { ...rest, closedAt };
+};
+
+/** "Chiudi serata": va nel registro e le canzoni tornano tutte in pesca. */
+export function closeLive(n: NightState, now = Date.now()): NightState {
+  if (!n.live) return n;
+  return {
+    ...restartNight(n, now),
+    live: null,
+    history: mergeHistory([toPast(n.live, now, false)], historyOf(n)),
+  };
+}
+
+/** Chiude da sola la serata se è passato il mezzogiorno dopo (uguale su tutti i telefoni). */
+export function expireLive(n: NightState, now = Date.now()): NightState {
+  if (!n.live) return n;
+  const end = liveDeadline(n.live.startedAt);
+  if (now < end) return n;
+  return { ...n, live: null, history: mergeHistory([toPast(n.live, end, true)], historyOf(n)) };
+}
+
+/** Segna una canzone cantata nella serata in corso (e la toglie da quelle per dopo). */
+export function addSung(n: NightState, e: SungEntry): NightState {
+  if (!n.live) return n;
+  const later = n.live.later[e.id];
+  return {
+    ...n,
+    live: {
+      ...n.live,
+      sung: { ...n.live.sung, [`${e.id}:${e.at}`]: e },
+      later: later?.on ? { ...n.live.later, [e.id]: { ...later, on: false, at: e.at } } : n.live.later,
+    },
+  };
+}
+
+export function setLater(n: NightState, id: string, on: boolean, draw: number, now = Date.now()): NightState {
+  if (!n.live) return n;
+  return { ...n, live: { ...n.live, later: { ...n.live.later, [id]: { at: now, on, draw } } } };
+}
+
+/** Canzoni messe da parte, dalla prima messa da parte. */
+export const laterIds = (n: NightState) =>
+  n.live
+    ? Object.entries(n.live.later)
+        .filter(([, m]) => m.on)
+        .sort((a, b) => a[1].at - b[1].at)
+        .map(([id]) => id)
+    : [];
+
+/** Canzoni cantate, in ordine di tempo. */
+export const sungList = (x: NightInfo) => Object.values(x.sung).sort((a, b) => a.at - b.at);
+
+// ---------- unione tra telefoni ----------
+
+const mergeSung = (a: Record<string, SungEntry>, b: Record<string, SungEntry>) => ({ ...a, ...b });
+
+function mergeInfo<T extends NightInfo>(a: T, b: T): Omit<T, 'sung'> & { sung: Record<string, SungEntry> } {
+  const info = b.infoAt > a.infoAt ? b : a;
+  return { ...a, locale: info.locale, paese: info.paese, dj: info.dj, infoAt: info.infoAt, sung: mergeSung(a.sung, b.sung) };
+}
+
+function mergeLater(a: Record<string, LaterMark>, b: Record<string, LaterMark>) {
+  const out = { ...a };
+  for (const [id, m] of Object.entries(b)) if (!out[id] || m.at > out[id].at) out[id] = m;
+  return out;
+}
+
+/** Registro: unione per id della serata; dalla più recente. */
+export function mergeHistory(a: PastNight[], b: PastNight[]): PastNight[] {
+  const byId = new Map<string, PastNight>();
+  for (const p of [...a, ...b]) {
+    const cur = byId.get(p.id);
+    if (!cur) {
+      byId.set(p.id, p);
+      continue;
+    }
+    // Chiusa a mano vince su chiusa da sola; poi la chiusura più recente.
+    const closer = !!cur.auto !== !!p.auto ? (cur.auto ? p : cur) : p.closedAt > cur.closedAt ? p : cur;
+    byId.set(p.id, { ...mergeInfo(cur, p), closedAt: closer.closedAt, ...(closer.auto ? { auto: true } : { auto: undefined }) });
+  }
+  return [...byId.values()]
+    .map((p) => {
+      if (p.auto) return p;
+      const { auto: _auto, ...rest } = p;
+      return rest;
+    })
+    .sort((x, y) => y.startedAt - x.startedAt);
+}
+
+/** Serata in corso e registro: due telefoni possono averli diversi (offline). */
+function mergeLive(a: NightState, b: NightState): Pick<NightState, 'live' | 'history'> {
+  let history = mergeHistory(historyOf(a), historyOf(b));
+  const closed = new Set(history.map((p) => p.id));
+  const lives = [a.live, b.live].filter((l): l is LiveNight => !!l);
+  // Una serata già chiusa su un telefono: quello che l'altro ha segnato dopo finisce nel registro.
+  for (const l of lives.filter((x) => closed.has(x.id))) {
+    const p = history.find((x) => x.id === l.id)!;
+    history = mergeHistory(history, [{ ...p, sung: mergeSung(p.sung, l.sung) }]);
+  }
+  const open = lives.filter((x) => !closed.has(x.id));
+  if (open.length === 0) return { live: null, history };
+  if (open.length === 1) return { live: open[0], history };
+  const [x, y] = open;
+  if (x.id === y.id) return { live: { ...mergeInfo(x, y), later: mergeLater(x.later, y.later) }, history };
+  // Due serate diverse iniziate offline sui due telefoni: resta la più recente;
+  // la più vecchia, se ha canzoni, va nel registro chiusa quando è iniziata l'altra.
+  const [older, newer] = x.startedAt <= y.startedAt ? [x, y] : [y, x];
+  if (Object.keys(older.sung).length) history = mergeHistory(history, [toPast(older, newer.startedAt, false)]);
+  return { live: newer, history };
+}
+
 /** Unione di due serate. Regole: vedi CLAUDE.md, "Sync tra i telefoni". */
 export function mergeNight(a: NightState, b: NightState): NightState {
+  const extra = mergeLive(a, b);
+  const withExtra = (n: NightState): NightState => ({ ...n, live: extra.live, history: extra.history });
   if (a.date !== b.date) {
     // Giorni diversi: vale la serata più recente. Si tiene però l'ultima scelta sull'interruttore.
     const newer = a.date > b.date ? a : b;
     const older = newer === a ? b : a;
-    return older.serataAt > newer.serataAt ? { ...newer, serata: older.serata, serataAt: older.serataAt } : newer;
+    return withExtra(
+      older.serataAt > newer.serataAt ? { ...newer, serata: older.serata, serataAt: older.serataAt } : newer,
+    );
   }
   const resetAt = Math.max(a.resetAt, b.resetAt);
   const seen: Record<string, number> = {};
@@ -50,19 +243,50 @@ export function mergeNight(a: NightState, b: NightState): NightState {
     }
   }
   const sw = a.serataAt >= b.serataAt ? a : b;
-  return {
+  return withExtra({
     date: a.date,
     seen,
     resetAt,
     draws: Math.max(a.draws, b.draws),
     serata: sw.serata,
     serataAt: sw.serataAt,
-  };
+  });
 }
+
+const liveSig = (l: LiveNight | null | undefined) =>
+  l ? [l.id, l.infoAt, Object.keys(l.sung).sort(), Object.entries(l.later).map(([k, m]) => `${k}${m.at}${m.on}`).sort()] : null;
 
 /** Firma della serata: cambia solo se cambia qualcosa che conta. */
 export const nightSignature = (n: NightState) =>
-  JSON.stringify([n.date, n.resetAt, n.draws, n.serata, n.serataAt, Object.entries(n.seen).sort()]);
+  JSON.stringify([
+    n.date,
+    n.resetAt,
+    n.draws,
+    n.serata,
+    n.serataAt,
+    Object.entries(n.seen).sort(),
+    liveSig(n.live),
+    historyOf(n).map((p) => [p.id, p.closedAt, !!p.auto, p.infoAt, Object.keys(p.sung).length]),
+  ]);
+
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+
+function isInfo(x: unknown): x is NightInfo {
+  const n = x as NightInfo;
+  return (
+    isObj(n) &&
+    typeof n.id === 'string' &&
+    typeof n.startedAt === 'number' &&
+    typeof n.locale === 'string' &&
+    typeof n.paese === 'string' &&
+    typeof n.dj === 'string' &&
+    typeof n.infoAt === 'number' &&
+    isObj(n.sung) &&
+    Object.values(n.sung).every(
+      (e) => isObj(e) && typeof e.id === 'string' && typeof e.at === 'number' && Array.isArray(e.who) && typeof e.title === 'string',
+    )
+  );
+}
 
 export function isNight(x: unknown): x is NightState {
   const n = x as NightState;
@@ -75,6 +299,9 @@ export function isNight(x: unknown): x is NightState {
     typeof n.resetAt === 'number' &&
     typeof n.draws === 'number' &&
     typeof n.serata === 'boolean' &&
-    typeof n.serataAt === 'number'
+    typeof n.serataAt === 'number' &&
+    (n.live == null || (isInfo(n.live) && isObj(n.live.later))) &&
+    (n.history === undefined ||
+      (Array.isArray(n.history) && n.history.every((p) => isInfo(p) && typeof p.closedAt === 'number')))
   );
 }

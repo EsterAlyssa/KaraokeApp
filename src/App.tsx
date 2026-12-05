@@ -2,14 +2,30 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { draw } from './lib/draw';
 import { today } from './lib/format';
 import { mergeSongs } from './lib/merge';
-import { markSeen, mergeNight, nightSignature, restartNight, seenIds, type NightState } from './lib/night';
+import {
+  addSung,
+  closeLive,
+  historyOf,
+  laterIds,
+  markSeen,
+  mergeNight,
+  nightSignature,
+  restartNight,
+  seenIds,
+  setLater,
+  startLive,
+  type NightState,
+} from './lib/night';
 import { FAMILY_GROUP_ID, type GroupInfo } from './lib/group';
 import {
   hasOldSongs,
+  freshNight,
+  loadMe,
   loadNight,
   loadOnlyOriginal,
   loadSongs,
   loadTheme,
+  saveMe,
   saveNight,
   saveOnlyOriginal,
   saveSongs,
@@ -32,8 +48,22 @@ import { Draw, type DrawPhase } from './screens/Draw';
 import { SongList, type ListView } from './screens/SongList';
 import { AddSong } from './screens/AddSong';
 import { SyncSettings } from './screens/SyncSettings';
+import { CloseSheet, NightDetail, Profile, StartSheet } from './screens/Profile';
 
 type Screen = 'home' | 'draw' | 'list' | 'add' | 'edit' | 'sync';
+
+/**
+ * Pannelli sopra la home: profilo, dettaglio di una serata, fogli Inizia/Chiudi serata.
+ * Ognuno è una voce nella cronologia del browser, così la freccia indietro di Android
+ * torna alla schermata di prima invece di uscire dall'app.
+ */
+type Overlay = 'profile' | 'detail' | 'start' | 'close';
+const ovOf = (state: unknown): Overlay[] => (state as { ov?: Overlay[] } | null)?.ov ?? [];
+
+/** Una canzone messa da parte torna in pesca da questa pescata in poi (una canzone in mezzo). */
+const LATER_GAP = 2;
+/** Quanti pixel di swipe servono per aprire/chiudere il profilo. */
+const SWIPE_OPEN = 80;
 
 /** Ogni quanto ricontrollare le novità dall'altro telefono, con l'app aperta. */
 const POLL_MS = 60_000;
@@ -66,6 +96,20 @@ export default function App() {
   const [onlyOriginal, setOnlyOriginal] = useState(loadOnlyOriginal);
   const [cur, setCur] = useState<string | null>(null);
   const [isOld, setIsOld] = useState(false);
+  const [isLater, setIsLater] = useState(false);
+  const [me, setMe] = useState<string | null>(loadMe);
+  const [ov, setOv] = useState<Overlay[]>([]);
+  const ovRef = useRef(ov);
+  ovRef.current = ov;
+  const [detailId, setDetailId] = useState<string | null>(null);
+  /** Swipe del profilo: di quanti pixel è trascinato (verso destra per aprire, verso sinistra per chiudere). */
+  const [pull, setPull] = useState(0);
+  const pullRef = useRef(0);
+  pullRef.current = pull;
+  const swipe = useRef<{ x: number; y: number; on: boolean } | null>(null);
+  const swiped = useRef(false);
+  /** Il profilo è entrato trascinandolo (niente animazione d'ingresso). */
+  const pulledIn = useRef(false);
   const [phase, setPhase] = useState<DrawPhase>('card');
   const [toast, setToast] = useState('');
   const [editId, setEditId] = useState<string | null>(null);
@@ -123,7 +167,7 @@ export default function App() {
       setMembers(g.members);
       const mergedSongs = mergeSongs(loadSongs(g.id), serverSongs);
       setSongs(mergedSongs);
-      setNight(serverNight ? mergeNight(loadNight(g.id), serverNight) : loadNight(g.id));
+      setNight(serverNight ? freshNight(mergeNight(loadNight(g.id), serverNight)) : loadNight(g.id));
       setPeople(defaultPeople(g.members));
       return;
     }
@@ -135,7 +179,7 @@ export default function App() {
     });
     if (serverNight) {
       setNight((local) => {
-        const merged = mergeNight(local, serverNight);
+        const merged = freshNight(mergeNight(local, serverNight));
         return nightSignature(merged) === nightSignature(local) ? local : merged;
       });
     }
@@ -184,6 +228,78 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [members.map((m) => m.id).join()]);
   useEffect(() => saveOnlyOriginal(onlyOriginal), [onlyOriginal]);
+  useEffect(() => saveMe(me), [me]);
+  // Serata che passa il mezzogiorno con l'app aperta: si chiude da sola (vedi expireLive).
+  useEffect(() => {
+    const tick = () =>
+      setNight((n) => {
+        const f = freshNight(n);
+        return nightSignature(f) === nightSignature(n) ? n : f;
+      });
+    const iv = window.setInterval(tick, POLL_MS);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(iv);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, []);
+
+  // ---- pannelli e freccia indietro ----
+  useEffect(() => {
+    // Dopo un ricaricamento i pannelli ripartono chiusi.
+    if (ovOf(window.history.state).length) window.history.replaceState(null, '');
+    const onPop = (e: PopStateEvent) => {
+      setOv(ovOf(e.state));
+      setPull(0);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const pushOv = (o: Overlay) => {
+    const next = [...ovRef.current, o];
+    window.history.pushState({ ov: next }, '');
+    setOv(next);
+  };
+  const popOv = () => {
+    if (ovRef.current.length) window.history.back();
+  };
+  const top = ov[ov.length - 1];
+  const profileOpen = ov.includes('profile');
+
+  /** Gestori di swipe orizzontale: dir 1 = verso destra (apre), -1 = verso sinistra (chiude). */
+  const swipeHandlers = (dir: 1 | -1, done: () => void): React.HTMLAttributes<HTMLElement> => ({
+    onPointerDown: (e) => {
+      swipe.current = { x: e.clientX, y: e.clientY, on: false };
+      swiped.current = false;
+    },
+    onPointerMove: (e) => {
+      const sw = swipe.current;
+      if (!sw) return;
+      const dx = e.clientX - sw.x;
+      if (!sw.on && dx * dir > 14 && Math.abs(dx) > Math.abs(e.clientY - sw.y) * 1.5) sw.on = true;
+      if (sw.on) setPull(dir === 1 ? Math.max(0, dx) : Math.min(0, dx));
+    },
+    onPointerUp: () => {
+      const sw = swipe.current;
+      swipe.current = null;
+      if (!sw?.on) return;
+      swiped.current = true; // il "click" che segue lo swipe non deve premere niente
+      const far = Math.abs(pullRef.current) > SWIPE_OPEN;
+      setPull(0);
+      if (far) done();
+    },
+    onPointerCancel: () => {
+      swipe.current = null;
+      setPull(0);
+    },
+    onClickCapture: (e) => {
+      if (swiped.current) {
+        swiped.current = false;
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    },
+  });
 
   const showToast = useCallback((t: string) => {
     setToast(t);
@@ -196,7 +312,8 @@ export default function App() {
   /** Pesca con la serata `n` (già aggiornata con l'ultima canzone vista, se serve). */
   const doDraw = (list: Song[], n: NightState) => {
     const num = n.draws + 1;
-    const r = draw(list, { people, moods, onlyOriginal, serata: n.serata, seen: seenIds(n) }, num, cur);
+    const prefer = laterIds(n).filter((id) => num - (n.live?.later[id]?.draw ?? 0) >= LATER_GAP);
+    const r = draw(list, { people, moods, onlyOriginal, serata: n.serata, seen: seenIds(n), prefer }, num, cur);
     setScreen('draw');
     if (!r) {
       setPhase('empty');
@@ -205,6 +322,7 @@ export default function App() {
     }
     setCur(r.song.id);
     setIsOld(r.isOld);
+    setIsLater(!!r.isLater);
     setPhase('card');
     setNight({ ...n, draws: num });
   };
@@ -213,8 +331,15 @@ export default function App() {
 
   const sing = () => {
     if (!cur) return;
+    const song = songs.find((s) => s.id === cur);
     setSongs(songs.map((s) => (s.id === cur ? touch(s, { lastSung: today(), score: s.score + 1 }) : s)));
-    setNight((x) => markSeen(x, cur));
+    const now = Date.now();
+    setNight((x) => {
+      const seen = markSeen(x, cur, now);
+      return song
+        ? addSung(seen, { id: cur, at: now, who: people, title: song.title, artist: song.artist, key: song.key })
+        : seen;
+    });
     setPhase('done');
   };
 
@@ -222,7 +347,36 @@ export default function App() {
     if (!cur) return;
     const next = songs.map((s) => (s.id === cur ? touch(s, { score: s.score - 1 }) : s));
     setSongs(next);
-    doDraw(next, markSeen(night, cur));
+    // Scartata: se era messa da parte per dopo, non lo è più.
+    const n = night.live?.later[cur]?.on ? setLater(night, cur, false, night.draws) : night;
+    doDraw(next, markSeen(n, cur));
+  };
+
+  const later = () => {
+    if (!cur) return;
+    if (!night.live) {
+      showToast('Inizia una serata per mettere da parte le canzoni');
+      return;
+    }
+    showToast('Messa da parte: torna tra un po\'');
+    doDraw(songs, setLater(night, cur, true, night.draws));
+  };
+
+  const startNightWith = (info: { locale: string; paese: string; dj: string }) => {
+    setNight((n) => startLive(n, info));
+    popOv();
+    showToast('Serata iniziata: buon divertimento!');
+  };
+
+  const closeNight = () => {
+    setNight((n) => closeLive(n));
+    popOv();
+    showToast('Serata salvata nel profilo');
+  };
+
+  const openDetail = (id: string) => {
+    setDetailId(id);
+    pushOv('detail');
   };
 
   const addSong = (song: Song) => {
@@ -284,6 +438,24 @@ export default function App() {
           onDraw={startDraw}
           onList={() => setScreen('list')}
           onAdd={() => setScreen('add')}
+          me={members.find((m) => m.id === me) ?? null}
+          onProfile={() => {
+            pulledIn.current = false;
+            pushOv('profile');
+          }}
+          live={night.live ?? null}
+          laterCount={laterIds(night).length}
+          onStartNight={() => pushOv('start')}
+          onCloseNight={() => pushOv('close')}
+          onTonight={() => night.live && openDetail(night.live.id)}
+          swipe={
+            ov.length
+              ? undefined
+              : swipeHandlers(1, () => {
+                  pulledIn.current = true;
+                  pushOv('profile');
+                })
+          }
         />
       )}
 
@@ -292,6 +464,8 @@ export default function App() {
           song={current}
           phase={phase}
           isOld={isOld}
+          isLater={isLater}
+          liveLocale={night.live ? night.live.locale : null}
           draws={night.draws}
           serata={night.serata}
           onToggleSerata={() => {
@@ -301,6 +475,7 @@ export default function App() {
           }}
           onSing={sing}
           onSkip={skip}
+          onLater={later}
           onNext={startDraw}
           onRestart={() => doDraw(songs, restartNight(night))}
           onHome={() => setScreen('home')}
@@ -359,6 +534,44 @@ export default function App() {
           onBack={() => setScreen('home')}
         />
       )}
+
+      {(profileOpen || pull > 0) && (
+        <div
+          className={`panel panel--left${profileOpen && !pulledIn.current && pull === 0 ? ' panel--in-left' : ''}`}
+          style={{
+            transform: profileOpen ? `translateX(${Math.min(0, pull)}px)` : `translateX(calc(-100% + ${pull}px))`,
+            transition: swipe.current?.on ? 'none' : undefined,
+          }}
+          aria-hidden={!profileOpen}
+          {...(top === 'profile' ? swipeHandlers(-1, popOv) : {})}
+        >
+          <Profile
+            group={group}
+            members={members}
+            me={me}
+            onMe={setMe}
+            live={night.live ?? null}
+            history={historyOf(night)}
+            onOpen={openDetail}
+            onBack={popOv}
+          />
+        </div>
+      )}
+
+      {ov.includes('detail') &&
+        (() => {
+          const live = night.live && night.live.id === detailId ? night.live : null;
+          const n = live ?? historyOf(night).find((x) => x.id === detailId);
+          if (!n) return null;
+          return (
+            <div className="panel panel--right panel--in-right">
+              <NightDetail night={n} live={!!live} members={members} onBack={popOv} />
+            </div>
+          );
+        })()}
+
+      {top === 'start' && <StartSheet history={historyOf(night)} onStart={startNightWith} onCancel={popOv} />}
+      {top === 'close' && night.live && <CloseSheet live={night.live} onClose={closeNight} onCancel={popOv} />}
 
       {toast && (
         <div className="toast" role="status">

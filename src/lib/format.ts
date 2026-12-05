@@ -36,3 +36,33 @@ export const keyText = (k: number) => (k === 0 ? 'Originale' : k > 0 ? `+${k}` :
 
 export const moodText = (s: Song) =>
   s.moods.map((id) => MOODS.find((x) => x.id === id)?.name ?? id).join(' · ');
+
+// ---------- serate ----------
+
+/** Data del "giorno" della serata (da mezzogiorno a mezzogiorno): sabato 01:00 è ancora venerdì sera. */
+const nightDate = (t: number) => new Date(t - 12 * 3_600_000);
+
+/** "Sabato 28 novembre" */
+export function nightTitle(startedAt: number): string {
+  const s = nightDate(startedAt).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Pezzi per il "calendarietto" del registro: { dow: 'sab', day: '28', mon: 'nov' } */
+export function nightBadge(startedAt: number) {
+  const d = nightDate(startedAt);
+  return {
+    dow: d.toLocaleDateString('it-IT', { weekday: 'short' }).replace('.', ''),
+    day: String(d.getDate()),
+    mon: d.toLocaleDateString('it-IT', { month: 'short' }).replace('.', ''),
+  };
+}
+
+/** "22:40" */
+export const hm = (t: number) => new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+
+/** "Ester", "Ester e Mamma", "Ester, Mamma e Vale" */
+export const joinNames = (names: string[]) =>
+  names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+
+export const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);

@@ -12,6 +12,8 @@ export interface DrawFilters {
   seen: string[];
   /** Solo canzoni in tonalità originale (karaoke dove il video non si può trasporre). */
   onlyOriginal?: boolean;
+  /** Canzoni messe da parte ("Dopo"), già pronte a tornare: escono per prime, in quest'ordine. */
+  prefer?: string[];
 }
 
 /** Ogni quante pescate esce la canzone non cantata da più tempo. */
@@ -37,6 +39,8 @@ export interface DrawResult {
   song: Song;
   /** true se è la pescata "da quanto tempo non la canti". */
   isOld: boolean;
+  /** true se è una canzone messa da parte per dopo. */
+  isLater?: boolean;
 }
 
 /**
@@ -54,6 +58,11 @@ export function draw(
   const all = pool(songs, f);
   const p = all.length > 1 ? all.filter((s) => s.id !== currentId) : all;
   if (p.length === 0) return null;
+
+  for (const id of f.prefer ?? []) {
+    const song = p.find((s) => s.id === id);
+    if (song) return { song, isOld: false, isLater: true };
+  }
 
   if (drawNumber % OLD_EVERY === 0) {
     const song = p.slice().sort((a, b) => age(b) - age(a))[0];

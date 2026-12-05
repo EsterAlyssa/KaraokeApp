@@ -1,0 +1,323 @@
+// Profilo (entra da sinistra), dettaglio di una serata (entra da destra) e i fogli Inizia/Chiudi serata.
+import { useState } from 'react';
+import { TopBar } from '../components/Chip';
+import { Icon } from '../components/Icon';
+import { hm, joinNames, keyText, nightBadge, nightTitle, plural } from '../lib/format';
+import type { GroupInfo } from '../lib/group';
+import { sungList, type LiveNight, type NightInfo, type PastNight } from '../lib/night';
+import { memberIni, personName, type Member, type PersonId } from '../lib/types';
+
+/** Chi ha cantato in una serata, nell'ordine dei componenti del gruppo. */
+function singersOf(n: NightInfo, members: Member[]): string {
+  const ids = new Set<PersonId>(Object.values(n.sung).flatMap((e) => e.who));
+  const known = members.filter((m) => ids.has(m.id)).map((m) => m.name);
+  const other = [...ids].filter((id) => !members.some((m) => m.id === id)).map(personName);
+  return joinNames([...known, ...other]);
+}
+
+const whoSang = (who: PersonId[], members: Member[]) =>
+  members.length > 2 && members.every((m) => who.includes(m.id)) ? 'Tutti' : joinNames(who.map(personName));
+
+export function Profile(props: {
+  group: GroupInfo | null;
+  members: Member[];
+  me: string | null;
+  onMe: (id: string | null) => void;
+  live: LiveNight | null;
+  history: PastNight[];
+  onOpen: (id: string) => void;
+  onBack: () => void;
+}) {
+  const { members, me, history, live } = props;
+  const meMember = members.find((m) => m.id === me) ?? null;
+  const all: NightInfo[] = live ? [live, ...history] : history;
+  const sungCount = history.reduce(
+    (a, n) => a + Object.values(n.sung).filter((e) => !meMember || e.who.includes(meMember.id)).length,
+    0,
+  );
+  const byLocale = new Map<string, number>();
+  for (const n of history) if (n.locale) byLocale.set(n.locale, (byLocale.get(n.locale) ?? 0) + 1);
+  const fav = [...byLocale.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '—';
+
+  return (
+    <main className="screen screen--bar">
+      <TopBar title="Profilo" onBack={props.onBack} />
+      <div className="scroll profile">
+        <div className="profile__me">
+          <span className="avatar avatar--xl">{meMember ? memberIni(meMember) : <Icon name="user" size={36} />}</span>
+          <div className="profile__me-text">
+            <span className="profile__name">{meMember ? meMember.name : 'Chi sei?'}</span>
+            <span className="muted">
+              {props.group
+                ? `Gruppo «${props.group.name}» · ${plural(members.length, 'persona', 'persone')}`
+                : 'Nessun gruppo: inserisci la chiave di famiglia'}
+            </span>
+          </div>
+        </div>
+
+        {members.length > 0 && (
+          <section className="stack stack--tight">
+            <div className="row-between">
+              <h3 className="h3">Con chi condividi le canzoni</h3>
+            </div>
+            <div className="members glass" style={{ gridTemplateColumns: `repeat(${Math.min(members.length, 4)}, minmax(0, 1fr))` }}>
+              {members.map((m) => {
+                const mine = m.id === me;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className="member"
+                    aria-pressed={mine}
+                    onClick={() => props.onMe(mine ? null : m.id)}
+                  >
+                    <span className={`avatar${mine ? ' avatar--me' : ''}`}>{memberIni(m)}</span>
+                    <span className="member__name">{m.name}</span>
+                    <span className="member__tag">{mine ? 'sei tu' : ' '}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="muted small">
+              {meMember ? 'Tocca un altro nome se il telefono è di qualcun altro.' : 'Tocca il tuo nome: resta solo su questo telefono.'}
+            </p>
+          </section>
+        )}
+
+        <section className="stats">
+          <div className="stat">
+            <span className="stat__num">{history.length}</span>
+            <span className="muted small">{history.length === 1 ? 'serata' : 'serate'}</span>
+          </div>
+          <div className="stat">
+            <span className="stat__num">{sungCount}</span>
+            <span className="muted small">{meMember ? 'cantate da te' : 'canzoni cantate'}</span>
+          </div>
+          <div className="stat">
+            <span className="stat__text">{fav}</span>
+            <span className="muted small">locale preferito</span>
+          </div>
+        </section>
+
+        <section className="stack stack--tight">
+          <h3 className="h3">Le serate</h3>
+          {all.length === 0 && (
+            <p className="muted body">Ancora nessuna serata nel registro. La prima si inizia dalla home, con «Inizia serata».</p>
+          )}
+          {all.map((n) => {
+            const b = nightBadge(n.startedAt);
+            const isLive = live?.id === n.id;
+            const count = Object.keys(n.sung).length;
+            const who = singersOf(n, members);
+            return (
+              <button key={n.id} type="button" className="night-row glass" onClick={() => props.onOpen(n.id)}>
+                <span className="cal">
+                  <span className="cal__dow">{b.dow}</span>
+                  <span className="cal__day">{b.day}</span>
+                  <span className="cal__mon">{b.mon}</span>
+                </span>
+                <span className="night-row__text">
+                  <span className="night-row__title">
+                    {n.locale || 'Serata karaoke'}
+                    {isLive && <span className="pill">In corso</span>}
+                  </span>
+                  {(n.paese || n.dj) && (
+                    <span className="muted small">{[n.paese, n.dj && `DJ ${n.dj}`].filter(Boolean).join(' · ')}</span>
+                  )}
+                  <span className="muted small">
+                    {plural(count, 'canzone', 'canzoni')}
+                    {who && ` · ${who}`}
+                  </span>
+                </span>
+                <Icon name="chevron" size={20} />
+              </button>
+            );
+          })}
+        </section>
+      </div>
+    </main>
+  );
+}
+
+export function NightDetail(props: {
+  night: LiveNight | PastNight;
+  live: boolean;
+  members: Member[];
+  onBack: () => void;
+}) {
+  const { night: n, members } = props;
+  const songs = sungList(n);
+  const who = singersOf(n, members);
+  const past = n as PastNight;
+  const when = props.live
+    ? `Iniziata alle ${hm(n.startedAt)}`
+    : past.auto
+      ? `Dalle ${hm(n.startedAt)} · chiusa da sola`
+      : `Dalle ${hm(n.startedAt)} alle ${hm(past.closedAt)}`;
+  return (
+    <main className="screen screen--bar">
+      <TopBar
+        title={props.live ? 'Stasera' : nightTitle(n.startedAt)}
+        onBack={props.onBack}
+        backLabel="Indietro"
+        action={props.live ? <span className="pill pill--lg">In corso</span> : undefined}
+      />
+      <div className="scroll profile">
+        <div className="facts glass">
+          <div className="fact">
+            <Icon name="pin" size={22} />
+            <span className="fact__text">
+              <strong>{n.locale || 'Locale non segnato'}</strong>
+              {n.paese && <span className="muted small">{n.paese}</span>}
+            </span>
+          </div>
+          {n.dj && (
+            <div className="fact">
+              <Icon name="headphones" size={22} />
+              <span>
+                DJ <strong>{n.dj}</strong>
+              </span>
+            </div>
+          )}
+          <div className="fact">
+            <Icon name="calendar" size={22} />
+            <span>{props.live ? when : `${nightTitle(n.startedAt)} · ${when}`}</span>
+          </div>
+          <div className="fact">
+            <Icon name="group" size={22} />
+            <span>{who ? `Hanno cantato ${who}` : 'Nessuno ha ancora cantato'}</span>
+          </div>
+        </div>
+
+        <section className="stack stack--tight">
+          <h3 className="h3">{plural(songs.length, 'canzone cantata', 'canzoni cantate')}</h3>
+          {songs.length === 0 && <p className="muted body">Ancora nessuna canzone: pescate la prima!</p>}
+          <ol className="sung">
+            {songs.map((e, i) => (
+              <li key={`${e.id}:${e.at}`} className="sung__row">
+                <span className="sung__n">{i + 1}</span>
+                <span className="sung__text">
+                  <span className="sung__title">{e.title}</span>
+                  <span className="muted small">
+                    {[e.artist, whoSang(e.who, members)].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+                <span className="key-pill">{keyText(e.key)}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+/** Foglio "Inizia serata": locale, paese e DJ (tutti facoltativi), con i locali delle serate passate. */
+export function StartSheet(props: {
+  history: PastNight[];
+  onStart: (info: { locale: string; paese: string; dj: string }) => void;
+  onCancel: () => void;
+}) {
+  const [locale, setLocale] = useState('');
+  const [paese, setPaese] = useState('');
+  const [dj, setDj] = useState('');
+  // Locali già visti, dal più recente, con paese e DJ dell'ultima volta.
+  const sugg: PastNight[] = [];
+  for (const n of props.history) {
+    if (n.locale && !sugg.some((x) => x.locale.toLowerCase() === n.locale.toLowerCase())) sugg.push(n);
+    if (sugg.length === 3) break;
+  }
+  const now = Date.now();
+  return (
+    <Sheet label="Inizia serata" onCancel={props.onCancel}>
+      <div className="sheet__head">
+        <h2 className="display display--sm">Inizia serata</h2>
+        <p className="muted">
+          {nightTitle(now)} · dalle {hm(now)}
+        </p>
+      </div>
+      <form
+        className="sheet__form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          props.onStart({ locale: locale.trim(), paese: paese.trim(), dj: dj.trim() });
+        }}
+      >
+        <label className="field">
+          Locale
+          <input type="text" value={locale} onChange={(e) => setLocale(e.target.value)} placeholder="es. Bar Centrale" autoComplete="off" />
+        </label>
+        {sugg.length > 0 && (
+          <div className="chips chips--sugg">
+            {sugg.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                className="chip chip--soft"
+                onClick={() => {
+                  setLocale(n.locale);
+                  setPaese(n.paese);
+                  setDj(n.dj);
+                }}
+              >
+                <Icon name="clock" size={16} />
+                {n.locale}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="grid2 grid2--tight">
+          <label className="field">
+            Paese
+            <input type="text" value={paese} onChange={(e) => setPaese(e.target.value)} placeholder="es. Salerno" autoComplete="off" />
+          </label>
+          <label className="field">
+            DJ
+            <input type="text" value={dj} onChange={(e) => setDj(e.target.value)} placeholder="es. Marco" autoComplete="off" />
+          </label>
+        </div>
+        <p className="muted small">Tutto facoltativo. Anche l'altro telefono vedrà la serata.</p>
+        <button type="submit" className="btn-primary">
+          <Icon name="mic" size={22} stroke={1.7} />
+          Si comincia!
+        </button>
+      </form>
+    </Sheet>
+  );
+}
+
+export function CloseSheet(props: { live: LiveNight; onClose: () => void; onCancel: () => void }) {
+  const n = props.live;
+  const count = Object.keys(n.sung).length;
+  return (
+    <Sheet label="Chiudi serata" onCancel={props.onCancel}>
+      <h2 className="display display--sm">Chiudi la serata?</h2>
+      <div className="sheet__summary">
+        <strong>{[n.locale || 'Serata karaoke', n.paese].filter(Boolean).join(' · ')}</strong>
+        <span className="muted">{[n.dj && `DJ ${n.dj}`, plural(count, 'canzone cantata', 'canzoni cantate')].filter(Boolean).join(' · ')}</span>
+      </div>
+      <p className="muted body">
+        Finisce nel registro del profilo e le canzoni tornano tutte in pesca per la prossima serata. Se ve ne
+        dimenticate, si chiude da sola a mezzogiorno.
+      </p>
+      <button type="button" className="btn-primary" onClick={props.onClose}>
+        Chiudi e salva
+      </button>
+      <button type="button" className="btn-glass" onClick={props.onCancel}>
+        Si canta ancora
+      </button>
+    </Sheet>
+  );
+}
+
+function Sheet({ label, onCancel, children }: { label: string; onCancel: () => void; children: React.ReactNode }) {
+  return (
+    <div className="sheet-layer">
+      <button type="button" className="sheet-scrim" aria-label="Chiudi" onClick={onCancel} />
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={label}>
+        <span className="sheet__grip" aria-hidden="true" />
+        {children}
+      </div>
+    </div>
+  );
+}

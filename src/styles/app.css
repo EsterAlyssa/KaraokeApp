@@ -1025,3 +1025,528 @@ body {
   outline: 2px solid var(--primary, currentColor);
   outline-offset: 2px;
 }
+
+/* ---------- modalità serata e profilo ---------- */
+
+.h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.stack--tight {
+  gap: 10px;
+}
+
+/* Bollino con l'iniziale (profilo, componenti del gruppo) */
+.avatar {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 20px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.avatar--sm {
+  width: 38px;
+  height: 38px;
+  font-size: 18px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.avatar--xl {
+  width: 76px;
+  height: 76px;
+  font-size: 34px;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow);
+}
+.avatar--me {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--primary);
+}
+
+/* In home ora ci sono tre bottoni tondi accanto al titolo: si stringono sugli schermi stretti. */
+.home__head .round--lg {
+  width: clamp(44px, 12.5vw, 52px);
+  height: clamp(44px, 12.5vw, 52px);
+}
+.home__head .display {
+  font-size: clamp(22px, 6.4vw, 32px);
+}
+.home__head .eyebrow {
+  font-size: clamp(11px, 3.2vw, 14px);
+  letter-spacing: 2px;
+}
+.me-btn .avatar--sm {
+  width: 76%;
+  height: 76%;
+}
+
+/* Fascia della serata in home */
+.night-band {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: clamp(52px, 8dvh, 68px);
+  border-radius: 22px;
+  padding: 6px 12px 6px 8px;
+  text-align: left;
+}
+.night-band--start {
+  border: 1.5px dashed var(--line-strong);
+  background: var(--glass);
+  color: var(--ink);
+}
+.night-band--live {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--soft);
+  padding-right: 8px;
+}
+.night-band__open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  min-height: 44px;
+}
+.night-band__icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.night-band--live .night-band__icon {
+  background: var(--on-accent);
+  color: var(--accent);
+}
+.night-band__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.night-band__text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.night-band__title {
+  font-size: 18px;
+  font-weight: 700;
+}
+.night-band--live .night-band__title {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 20px;
+}
+.night-band__close {
+  flex: none;
+  height: 44px;
+  border-radius: 22px;
+  border: 1.5px solid var(--on-accent);
+  background: transparent;
+  color: var(--on-accent);
+  padding: 0 14px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Pannelli sopra la home: profilo (da sinistra) e dettaglio serata (da destra) */
+.panel {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  transition: transform 0.28s ease;
+  touch-action: pan-y;
+}
+.panel--left {
+  box-shadow: 8px 0 40px rgb(0 0 0 / 18%);
+}
+.panel--right {
+  z-index: 20;
+}
+.panel--in-left {
+  animation: panel-in-left 0.28s ease;
+}
+.panel--in-right {
+  animation: panel-in-right 0.28s ease;
+}
+@keyframes panel-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes panel-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .panel--in-left,
+  .panel--in-right,
+  .sheet {
+    animation: none;
+    transition: none;
+  }
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.profile {
+  padding: 20px 18px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.profile__me {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.profile__me-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.profile__name {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 28px;
+}
+
+.members {
+  display: grid;
+  gap: 6px;
+  border-radius: 22px;
+  padding: 12px 8px;
+}
+.member {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  border-radius: 16px;
+}
+.member__name {
+  font-size: 15px;
+  font-weight: 700;
+}
+.member__tag {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: -4px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.stat {
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.stat__num {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 28px;
+}
+.stat__text {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.night-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: 20px;
+  padding: 12px 14px;
+  color: var(--ink);
+  text-align: left;
+}
+.night-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.night-row__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 18px;
+  font-weight: 700;
+}
+.cal {
+  flex: none;
+  width: 54px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0;
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.cal__day {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  border-radius: 13px;
+  padding: 0 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+.pill--lg {
+  height: 34px;
+  border-radius: 17px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+
+.facts {
+  border-radius: 22px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+}
+.fact svg {
+  flex: none;
+}
+.fact__text {
+  display: flex;
+  flex-direction: column;
+}
+.sung {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sung__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.sung__n {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+}
+.sung__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.sung__title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* Fogli che salgono dal basso: Inizia / Chiudi serata */
+.sheet-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.sheet-scrim {
+  position: absolute;
+  inset: 0;
+  border: none;
+  padding: 0;
+  background: rgb(0 0 0 / 38%);
+  cursor: default;
+}
+.sheet {
+  position: relative;
+  max-height: 92%;
+  overflow-y: auto;
+  background: var(--card);
+  border-radius: 28px 28px 0 0;
+  padding: 10px 20px calc(22px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 -12px 40px rgb(0 0 0 / 20%);
+  animation: sheet-up 0.25s ease;
+}
+[data-theme='night'] .sheet {
+  background: color-mix(in srgb, var(--surface) 70%, var(--bg));
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+.sheet__grip {
+  align-self: center;
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.sheet__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sheet__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sheet .field input {
+  height: 52px;
+  font-size: 19px;
+  min-width: 0;
+}
+.sheet__summary {
+  border-radius: 20px;
+  background: var(--surface);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 18px;
+}
+.grid2--tight {
+  gap: 10px;
+}
+.chips--sugg {
+  margin-top: -4px;
+}
+.chip--soft {
+  background: var(--surface);
+  border-color: var(--line);
+  min-height: 40px;
+  font-size: 15px;
+}
+
+/* Pesca: tre pulsanti (Un'altra, Dopo, La canto) */
+.draw__buttons {
+  gap: clamp(16px, 7vw, 36px);
+}
+.big-action {
+  min-width: 78px;
+}
+.big-action__circle--later {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--soft);
+}
+.badge--later {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Home con la fascia della serata: deve stare ancora tutta in 375×600. */
+.home__head .display,
+.home__head .eyebrow {
+  white-space: nowrap;
+}
+.home__head .display {
+  font-size: clamp(20px, 5.9vw, 32px);
+}
+@media (max-height: 700px) {
+  .home {
+    gap: 10px;
+  }
+  .toggle-row__text .small {
+    display: none;
+  }
+  .toggle-row {
+    min-height: 48px;
+  }
+  .mood {
+    flex-direction: row;
+    min-height: 48px;
+    gap: 6px;
+  }
+  .mood svg {
+    width: 22px;
+    height: 22px;
+  }
+  .mood__check {
+    display: none;
+  }
+  .night-band {
+    min-height: 48px;
+  }
+}

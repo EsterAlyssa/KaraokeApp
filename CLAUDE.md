@@ -53,7 +53,8 @@ src/lib/                types, group (gruppo di famiglia), people (chi canta: re
                         format, draw (pesca), storage,
                         merge (unione canzoni) e night (serata + sua unione), usati da app e server,
                         sync (chiamate a /api/sync)
-src/screens/            Home, Draw (pescata), SongList, AddSong, SyncSettings
+src/screens/            Home, Draw (pescata), SongList, AddSong, SyncSettings,
+                        Profile (profilo, dettaglio serata, fogli Inizia/Chiudi serata)
 src/components/         Icon, Chip, TopBar
 src/styles/             theme.css (GENERATO, non toccare) + app.css
 ```
@@ -115,13 +116,26 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
     Nel campo la chiave è nascosta (tipo password) con l'**occhietto** per mostrarla/nasconderla.
   - Limite noto: se tutti e due i telefoni cambiano la *stessa* canzone offline, resta la modifica
     più recente (es. un +1 al gradimento può perdersi). Per due persone va bene.
-- **Serata (condivisa tra i telefoni):** `karaoke.serata.v1`, vale solo per il giorno corrente.
-  Forma: `{ date, seen: {id: ms}, resetAt, draws, serata, serataAt }` (`src/lib/night.ts`).
-  Unione: stesso giorno → canzoni viste sommate (tranne quelle viste prima dell'ultimo
-  "Ricomincia la serata", `resetAt`), pescate = il numero più alto, interruttore serata = scelta
-  più recente (`serataAt`); giorni diversi → vale la serata più recente. Il vecchio formato
-  (`seen` come elenco) viene convertito all'apertura. La canzone mostrata sulla card non è condivisa:
-  ogni telefono pesca la sua.
+- **Serata (condivisa tra i telefoni):** `karaoke.serata.<gruppo>.v1` e `<folder>/night.json`, `src/lib/night.ts`.
+  - **Giorno della serata da mezzogiorno a mezzogiorno** (`nightDay`): le serate sono a cavallo della
+    mezzanotte, sabato 01:00 è ancora sabato sera. Le canzoni viste (`seen`) valgono per quel giorno.
+  - Forma: `{ date, seen: {id: ms}, resetAt, draws, serata, serataAt, live?, history? }`.
+  - `live` = **serata al locale in corso** (`Inizia serata`): `{ id, startedAt, locale, paese, dj, infoAt,
+    sung: {"<idCanzone>:<ms>": {id, at, who, title, artist, key}}, later: {idCanzone: {at, on, draw}} }`.
+    `history` = **registro** delle serate chiuse (stessa forma senza `later`, più `closedAt` e `auto`).
+    Titolo/artista/tonalità sono copiati in `sung`: il registro resta leggibile anche se la canzone cambia.
+  - Inizia e Chiudi serata azzerano le canzoni viste (si riparte con tutte). Una serata dimenticata
+    aperta si chiude da sola il mezzogiorno dopo (`expireLive`, `auto: true`), uguale su tutti i telefoni.
+  - Unione: stesso giorno → canzoni viste sommate (tranne quelle prima dell'ultimo `resetAt`), pescate =
+    il numero più alto, interruttore serata = scelta più recente (`serataAt`); giorni diversi → vale la
+    più recente. `live` e `history` si uniscono sempre, qualunque sia il giorno: registro per id;
+    cantate sommate; `later` e locale/paese/DJ = modifica più recente. Una serata chiusa su un telefono
+    è chiusa per tutti (quello che l'altro ha segnato dopo finisce nel registro). Due serate diverse
+    iniziate offline: resta la più recente, l'altra (se ha canzoni) va nel registro.
+  - Compatibilità: `live`/`history` sono facoltativi; le versioni vecchie dell'app li ignorano e il server
+    (codice nuovo) non li perde mai. Il vecchio formato (`seen` come elenco) viene convertito all'apertura.
+  - La canzone mostrata sulla card non è condivisa: ogni telefono pesca la sua.
+- **Chi sono io** (`karaoke.me.v1`): scelto nel Profilo toccando il proprio nome; solo su questo telefono.
 - **Tema:** giorno/notte; al primo avvio segue il tema del telefono, poi ricorda la scelta.
 
 ## Schermate (dal mockup)
@@ -129,8 +143,14 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
    Papà · Vale, anche più insieme; senza chiave: niente bollini e pulsante "Inserisci la chiave di famiglia",
    Pesca/Lista/Aggiungi disattivati), "Che atmosfera?" (mood multipli),
    interruttore **"Solo tonalità originale"**, pulsante **Pesca**, pulsanti sync (nuvola) e tema sole/luna.
+   In alto a sinistra il bottone del **Profilo** (iniziale di chi sono). Sotto il titolo la **fascia della
+   serata**: "Inizia serata" (bordo tratteggiato) oppure la serata in corso (locale, cantate, quante per dopo,
+   DJ; tocco → dettaglio di stasera) con *Chiudi*. **Swipe verso destra** sulla home → Profilo.
 2. **Pescata** — card della canzone (titolo, artista, tonalità, ultima volta cantata,
-   chi canta). Swipe/pulsanti: *Si canta!* oppure scarta e *Pesca la prossima*.
+   chi canta). Swipe/pulsanti: *Un'altra* (scarta), **⭐ Dopo** e *La canto*.
+   *Dopo* (solo con una serata in corso): mette da parte la canzone; torna come prima pescata dalla
+   pescata dopo la prossima (`LATER_GAP` in App.tsx), con la scritta "L'avevate messa da parte".
+   Cantata o scartata, non è più "per dopo". Senza serata in corso: avviso "Inizia una serata…".
    Stato vuoto: "Finite le canzoni" → *Cambia filtri* / *Ricomincia la serata*.
 3. **Le canzoni** — elenco con ricerca, filtri (cantante, mood, "mai cantata") e
    ordinamento (da più tempo / più recenti / A–Z). Dopo Modifica o Aggiungi la lista torna com'era
@@ -142,6 +162,15 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
    di uno) e, se sono più persone, "Chi la canta anche da solo/a?" (nessuno = solo insieme), con una
    frase che spiega quando esce in pesca.
 6. **Chiave di famiglia** — pulsante nuvola in home: chiave (con occhietto), gruppo e componenti, stato della sync.
+7. **Inizia serata** (foglio dal basso) — locale, paese, DJ, tutti facoltativi; i locali delle ultime serate
+   come suggerimento (un tocco compila anche paese e DJ). **Chiudi serata** — riepilogo → *Chiudi e salva*.
+8. **Profilo** (entra da sinistra) — chi sono, i componenti del gruppo (tocco = "sei tu"), numeri (serate,
+   cantate da me o in tutto, locale preferito) e **Le serate** (registro, con quella in corso in cima).
+9. **Dettaglio serata** (entra da destra) — locale, paese, DJ, data e orari, chi ha cantato, canzoni
+   cantate in ordine con chi e tonalità.
+- **Freccia indietro di Android**: profilo, dettaglio e fogli sono voci nella cronologia del browser
+  (`pushState`), quindi "indietro" torna alla schermata prima invece di uscire. I pulsanti ← usano
+  `history.back()`. Le altre schermate (Pesca, Lista…) non sono ancora nella cronologia.
 
 ## Modello dati di una canzone
 ```
@@ -246,7 +275,9 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   sia con un **bottone** sia con uno **swipe verso destra**; la freccia indietro di Android riporta
   alla schermata di prima.
 - Mockup fatto sul canvas Design (non Penpot: Ester era fuori casa), fila "Modalità serata e profilo".
-- Da decidere dopo il mockup: bottone ⭐ "Dopo!" ("la cantiamo quella?" → la pesca la propone per prima).
+- [x] Approvato il mockup (⭐ Dopo compreso) e **implementato nel codice** (2026-12-05).
+- [ ] Da provare sui telefoni: serata condivisa tra i due, swipe, freccia indietro di Android.
+- [ ] Idea: ⭐ "Dopo" anche dalla lista *Le canzoni* (per il "la cantiamo quella?").
 
 ## Registro decisioni
 - 2026-11-23 — Creato il tema Material (seed `#A8EBF1`) e i token Penpot.
@@ -300,3 +331,9 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   Senza chiave (o con chiave sbagliata) non si vede nessuna canzone. Campo chiave nascosto con l'occhietto
   mostra/nascondi. I bollini della home vengono dai componenti del gruppo (oggi i 4, scritti a mano nel
   db; pagine di gestione rimandate). Nell'interfaccia "codice famiglia" diventa "chiave di famiglia".
+- 2026-12-05 — **Modalità serata e Profilo** (brainstorming con Ester, mockup sul canvas, poi codice).
+  Serate solo nei locali e a cavallo della mezzanotte: giorno della serata da mezzogiorno a mezzogiorno;
+  bottoni Inizia/Chiudi serata (locale, paese, DJ), chiusura automatica il mezzogiorno dopo. Registro delle
+  serate (solo le cantate) nel Profilo, condiviso tra i telefoni dentro `night.json`. ⭐ Dopo nella pesca.
+  Profilo personale: "chi sono" sul telefono + componenti del gruppo; si apre col bottone o con lo swipe
+  verso destra; freccia indietro di Android gestita con la cronologia del browser. Niente liste salvate.

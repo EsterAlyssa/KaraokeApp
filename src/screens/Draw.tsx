@@ -12,11 +12,17 @@ export function Draw(props: {
   song: Song | null;
   phase: DrawPhase;
   isOld: boolean;
+  /** La canzone era stata messa da parte per dopo. */
+  isLater: boolean;
+  /** Locale della serata in corso (null = nessuna serata al locale). */
+  liveLocale: string | null;
   draws: number;
   serata: boolean;
   onToggleSerata: () => void;
   onSing: () => void;
   onSkip: () => void;
+  /** "Dopo": mette da parte la canzone, la pesca la ripropone più avanti. */
+  onLater: () => void;
   onNext: () => void;
   onRestart: () => void;
   onHome: () => void;
@@ -81,7 +87,13 @@ export function Draw(props: {
               }}
             >
               <div className="card__band" aria-hidden="true" />
-              {props.isOld && (
+              {props.isLater && (
+                <div className="badge badge--later">
+                  <Icon name="star" size={18} filled stroke={1.2} />
+                  L'avevate messa da parte
+                </div>
+              )}
+              {props.isOld && !props.isLater && (
                 <div className="badge">
                   <Icon name="clock" size={18} />
                   {oldText}
@@ -115,6 +127,12 @@ export function Draw(props: {
               </span>
               Un'altra
             </button>
+            <button type="button" className="big-action" onClick={props.onLater}>
+              <span className="big-action__circle big-action__circle--later">
+                <Icon name="star" size={30} />
+              </span>
+              Dopo
+            </button>
             <button type="button" className="big-action" onClick={props.onSing}>
               <span className="big-action__circle big-action__circle--primary">
                 <Icon name="check" size={34} stroke={1.8} />
@@ -132,7 +150,12 @@ export function Draw(props: {
           </span>
           <h3 className="display">Si canta!</h3>
           <p className="done-title">{song.title}</p>
-          <p className="muted body">Tonalità {keyText(song.key)} · segnata come cantata oggi</p>
+          <p className="muted body">
+            Tonalità {keyText(song.key)} ·{' '}
+            {props.liveLocale != null
+              ? `segnata nella serata${props.liveLocale ? ` al ${props.liveLocale}` : ''}`
+              : 'segnata come cantata oggi'}
+          </p>
           <div className="stack stack--full">
             <button type="button" className="btn-primary" onClick={props.onNext}>
               Pesca la prossima

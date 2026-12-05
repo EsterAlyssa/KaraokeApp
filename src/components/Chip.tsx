@@ -19,10 +19,20 @@ export function Chip({
   );
 }
 
-export function TopBar({ title, onBack, action }: { title: string; onBack: () => void; action?: React.ReactNode }) {
+export function TopBar({
+  title,
+  onBack,
+  action,
+  backLabel = 'Torna alla home',
+}: {
+  title: string;
+  onBack: () => void;
+  action?: React.ReactNode;
+  backLabel?: string;
+}) {
   return (
     <header className="topbar">
-      <button type="button" className="round glass" aria-label="Torna alla home" onClick={onBack}>
+      <button type="button" className="round glass" aria-label={backLabel} onClick={onBack}>
         <Icon name="back" size={22} />
       </button>
       <h2 className="topbar__title">{title}</h2>

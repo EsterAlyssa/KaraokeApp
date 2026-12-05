@@ -1,9 +1,8 @@
 // Salvataggio offline sul telefono (localStorage).
 // Tenuto separato dal resto così in futuro si può aggiungere la sync tra i due telefoni.
 import seed from '../data/seed.json';
-import { today } from './format';
 import { FAMILY_GROUP_ID } from './group';
-import { emptyNight, isNight, type NightState } from './night';
+import { emptyNight, expireLive, isNight, nightDay, type NightState } from './night';
 import { normalizeSong, withPeople } from './people';
 import type { Song } from './types';
 
@@ -112,7 +111,10 @@ export function loadSongs(group: string | null): Song[] {
 }
 export const saveSongs = (group: string, songs: Song[]) => write(songsKey(group), songs);
 
-/** Lo stato della serata vale solo per oggi: il giorno dopo si riparte da zero. */
+/**
+ * Lo stato della serata vale solo per il giorno della serata (da mezzogiorno a mezzogiorno, vedi nightDay):
+ * il giorno dopo le canzoni viste ripartono da zero. La serata al locale in corso e il registro restano.
+ */
 export function loadNight(group: string | null): NightState {
   const raw = group
     ? (read<Record<string, unknown>>(nightKey(group)) ??
@@ -128,8 +130,16 @@ export function loadNight(group: string | null): NightState {
           draws: Number(raw.draws) || 0,
         }
       : null;
-  if (n && n.date === today()) return n;
-  return emptyNight(today(), n?.serata ?? true, n?.serataAt ?? 0);
+  return freshNight(n);
+}
+
+/** Porta la serata a oggi: chiude quella dimenticata aperta e azzera le canzoni viste se è un altro giorno. */
+export function freshNight(n: NightState | null, now = Date.now()): NightState {
+  const day = nightDay(now);
+  if (!n) return emptyNight(day);
+  const x = expireLive(n, now);
+  if (x.date === day) return x;
+  return { ...emptyNight(day, x.serata, x.serataAt), live: x.live, history: x.history };
 }
 export const saveNight = (group: string, n: NightState) => write(nightKey(group), n);
 
@@ -144,3 +154,8 @@ export const saveTheme = (t: Theme) => write(THEME_KEY, t);
 /** Filtro "Solo tonalità originale": solo su questo telefono (dipende dal karaoke in cui si è). */
 export const loadOnlyOriginal = () => read<boolean>(ORIGINAL_KEY) === true;
 export const saveOnlyOriginal = (v: boolean) => write(ORIGINAL_KEY, v);
+
+/** Chi sono io su questo telefono (id di un componente del gruppo). Solo su questo telefono. */
+const ME_KEY = 'karaoke.me.v1';
+export const loadMe = () => read<string>(ME_KEY);
+export const saveMe = (id: string | null) => write(ME_KEY, id);

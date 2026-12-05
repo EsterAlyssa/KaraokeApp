@@ -1,5 +1,7 @@
 import { Icon } from '../components/Icon';
 import { pool } from '../lib/draw';
+import { plural } from '../lib/format';
+import type { LiveNight } from '../lib/night';
 import type { Theme } from '../lib/storage';
 import { statusText, type SyncStatus } from '../lib/sync';
 import { MOODS, memberIni, memberSolo, type Member, type MoodId, type PersonId, type Song } from '../lib/types';
@@ -26,6 +28,17 @@ export function Home(props: {
   onDraw: () => void;
   onList: () => void;
   onAdd: () => void;
+  /** Chi sono io su questo telefono (per l'iniziale sul bottone del profilo). */
+  me: Member | null;
+  onProfile: () => void;
+  /** Serata al locale in corso. */
+  live: LiveNight | null;
+  laterCount: number;
+  onStartNight: () => void;
+  onCloseNight: () => void;
+  onTonight: () => void;
+  /** Gestori dello swipe verso destra (apre il profilo). */
+  swipe?: React.HTMLAttributes<HTMLElement>;
 }) {
   const { theme, people, moods, onlyOriginal, members, hasGroup } = props;
   const night = theme === 'night';
@@ -55,8 +68,11 @@ export function Home(props: {
     props.onMoods(moods.includes(id) ? moods.filter((m) => m !== id) : [...moods, id]);
 
   return (
-    <main className="screen home">
+    <main className="screen home" {...props.swipe}>
       <div className="home__head">
+        <button type="button" className="round round--lg glass me-btn" aria-label="Apri il profilo" onClick={props.onProfile}>
+          <span className="avatar avatar--sm">{props.me ? memberIni(props.me) : <Icon name="user" size={20} />}</span>
+        </button>
         <div className="home__titles">
           <span className="eyebrow">Stasera si canta</span>
           <h1 className="display">
@@ -81,6 +97,8 @@ export function Home(props: {
           <Icon name={night ? 'sun' : 'moon'} stroke={1.5} />
         </button>
       </div>
+
+      {hasGroup && <NightBand {...props} />}
 
       <section className="stack">
         <div className="row-between">
@@ -175,5 +193,50 @@ export function Home(props: {
         </div>
       </div>
     </main>
+  );
+}
+
+/** Fascia della serata: "Inizia serata" oppure la serata in corso. */
+function NightBand(props: {
+  live: LiveNight | null;
+  laterCount: number;
+  onStartNight: () => void;
+  onCloseNight: () => void;
+  onTonight: () => void;
+}) {
+  const { live } = props;
+  if (!live) {
+    return (
+      <button type="button" className="night-band night-band--start" onClick={props.onStartNight}>
+        <span className="night-band__icon">
+          <Icon name="mic" size={22} />
+        </span>
+        <span className="night-band__text">
+          <span className="night-band__title">Inizia serata</span>
+          <span className="muted small">Locale, paese e DJ</span>
+        </span>
+        <Icon name="chevron" size={20} />
+      </button>
+    );
+  }
+  const count = Object.keys(live.sung).length;
+  const sub = [plural(count, 'cantata', 'cantate'), props.laterCount ? `${props.laterCount} per dopo` : '', live.dj && `DJ ${live.dj}`]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <div className="night-band night-band--live">
+      <button type="button" className="night-band__open" onClick={props.onTonight} aria-label={`Serata in corso: ${live.locale || 'serata karaoke'}, ${sub}`}>
+        <span className="night-band__icon">
+          <Icon name="mic" size={22} />
+        </span>
+        <span className="night-band__text">
+          <span className="night-band__title">{live.locale || 'Serata in corso'}</span>
+          <span className="small">{sub}</span>
+        </span>
+      </button>
+      <button type="button" className="night-band__close" onClick={props.onCloseNight}>
+        Chiudi
+      </button>
+    </div>
   );
 }
