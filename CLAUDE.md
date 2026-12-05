@@ -30,7 +30,7 @@ di chi canta, dell'atmosfera e di cosa si è cantato di recente.
 ## Dove stanno le cose
 | Cosa | Dove |
 |---|---|
-| Mockup interattivo (canvas Design) | https://claude.ai/artifact/MRqQUyhtPGPqzRv4C3xhd5 — artboard `Main.dc.html` (tema giorno) e `Notte.dc.html` (tema notte), 390×844 |
+| Mockup interattivo (canvas Design) | https://claude.ai/artifact/MRqQUyhtPGPqzRv4C3xhd5 — artboard `Main.dc.html` (tema giorno) e `Notte.dc.html` (tema notte), 390×844; seconda fila "Modalità serata e profilo" (`Serata*.dc.html`, colori Material veri) |
 | Tema colori Material (export Material Theme Builder, seed `#A8EBF1`) | `design/material-theme.json` |
 | Token colore per Penpot (palette tonali + schemi) | `design/penpot-tokens.json` |
 | Canzoni originali (fonte dell'import) | Notion › Karaoke › *Con mamma*, *Mie*, *Solo mamma*, *Di gruppo*, *Vale* + liste vecchie incollate da Ester (duetti con la mamma, solo sue, "Mamma", "Papà"): tutto in `scripts/notion-import.mjs`. |
@@ -245,6 +245,7 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   per quando l'app sarà condivisa con altri gruppi) e il registro delle serate. Ci si arriva dalla home
   sia con un **bottone** sia con uno **swipe verso destra**; la freccia indietro di Android riporta
   alla schermata di prima.
+- Mockup fatto sul canvas Design (non Penpot: Ester era fuori casa), fila "Modalità serata e profilo".
 - Da decidere dopo il mockup: bottone ⭐ "Dopo!" ("la cantiamo quella?" → la pesca la propone per prima).
 
 ## Registro decisioni
