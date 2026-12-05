@@ -231,6 +231,22 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - [ ] Verificare sui telefoni che le canzoni convertite siano giuste (in particolare quelle con 3 persone,
       es. *Non vivo più senza te* = Ester, Mamma, Papà, solo Papà: esce anche con "Ester e Papà").
 
+**Modalità serata e Profilo (brainstorming del 2026-12-05, mockup su Penpot prima del codice):**
+- Le serate karaoke sono **sempre fuori, nei locali**, e vanno **a cavallo della mezzanotte**. Il telefono
+  serve solo a scegliere (la canzone parte dal DJ); ognuno usa il suo, per questo tutto è sincronizzato.
+- Oggi la serata vale per il giorno di calendario (`today()` in `src/lib/format.ts`): a mezzanotte
+  ricomincia → **da cambiare**. Deciso: bottoni **"Inizia serata" / "Chiudi serata"**; se ci si dimentica
+  di chiuderla, ripiego da mezzogiorno a mezzogiorno.
+- All'inizio della serata: **locale, paese, DJ** (data automatica).
+- Ogni serata fa storia a sé: le canzoni cantate una sera possono tornare nelle serate dopo.
+- **Registro delle serate**: data, locale, paese, DJ, chi c'era, e **solo le canzoni cantate** (le scartate no).
+- **Niente liste salvate** (tipo "Natale", "il locale X"): non servono.
+- **Profilo personale**: chi sono, i componenti della famiglia con cui condivido le canzoni (pensato anche
+  per quando l'app sarà condivisa con altri gruppi) e il registro delle serate. Ci si arriva dalla home
+  sia con un **bottone** sia con uno **swipe verso destra**; la freccia indietro di Android riporta
+  alla schermata di prima.
+- Da decidere dopo il mockup: bottone ⭐ "Dopo!" ("la cantiamo quella?" → la pesca la propone per prima).
+
 ## Registro decisioni
 - 2026-11-23 — Creato il tema Material (seed `#A8EBF1`) e i token Penpot.
 - 2026-11-26 — Mockup interattivo con tema giorno/notte e regole di pesca sopra.
