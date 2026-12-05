@@ -4,6 +4,7 @@ import { today } from './lib/format';
 import { mergeSongs } from './lib/merge';
 import {
   addSung,
+  removeSung,
   closeLive,
   historyOf,
   laterIds,
@@ -635,6 +636,10 @@ export default function App() {
                 members={members}
                 onBack={popOv}
                 onAddSung={live ? () => pushOv('addsung') : undefined}
+                onRemove={(key) => {
+                  setNight((x) => removeSung(x, n.id, key));
+                  showToast('Tolta dalla serata');
+                }}
               />
             </div>
           );

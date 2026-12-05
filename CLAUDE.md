@@ -122,6 +122,8 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   - Forma: `{ date, seen: {id: ms}, resetAt, draws, serata, serataAt, live?, history? }`.
   - `live` = **serata al locale in corso** (`Inizia serata`): `{ id, startedAt, locale, paese, dj, infoAt,
     sung: {"<idCanzone>:<ms>": {id, at, who, title, artist, key}}, later: {idCanzone: {at, on, draw}} }`.
+    `sung` può avere `removed: ms` (canzone tolta perché segnata per sbaglio): resta nel file perché la
+    sync non la faccia ricomparire; `sungList`/`sungCount` la saltano.
     `history` = **registro** delle serate chiuse (stessa forma senza `later`, più `closedAt` e `auto`).
     Titolo/artista/tonalità sono copiati in `sung`: il registro resta leggibile anche se la canzone cambia.
   - Inizia e Chiudi serata azzerano le canzoni viste (si riparte con tutte). Una serata dimenticata
@@ -129,7 +131,7 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   - Unione: stesso giorno → canzoni viste sommate (tranne quelle prima dell'ultimo `resetAt`), pescate =
     il numero più alto, interruttore serata = scelta più recente (`serataAt`); giorni diversi → vale la
     più recente. `live` e `history` si uniscono sempre, qualunque sia il giorno: registro per id;
-    cantate sommate; `later` e locale/paese/DJ = modifica più recente. Una serata chiusa su un telefono
+    cantate sommate (una tolta resta tolta: `removed` = "lapide", vedi sotto); `later` e locale/paese/DJ = modifica più recente. Una serata chiusa su un telefono
     è chiusa per tutti (quello che l'altro ha segnato dopo finisce nel registro). Due serate diverse
     iniziate offline: resta la più recente, l'altra (se ha canzoni) va nel registro.
   - Compatibilità: `live`/`history` sono facoltativi; le versioni vecchie dell'app li ignorano e il server
@@ -172,7 +174,9 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 9. **Dettaglio serata** (entra da destra) — locale, paese, DJ, data e orari, chi ha cantato, canzoni
    cantate in ordine con chi e tonalità. Per la serata in corso: **"Aggiungi una canzone cantata"**
    (foglio con ricerca, propone prima quelle per dopo, e "Chi l'ha cantata?"): vale come *La canto*
-   (ultima volta, gradimento +1, non esce più in pesca stasera).
+   (ultima volta, gradimento +1, non esce più in pesca stasera). La **×** su una canzone cantata
+   (stasera o nel registro) chiede "Toglierla dalla serata?" → *Togli*: sparisce dalla serata e stasera
+   torna in pesca (ultima volta e gradimento della canzone restano come sono).
 - **Freccia indietro di Android**: tutte le schermate (Pesca, Lista, Nuova/Modifica canzone, Chiave,
   Profilo, Dettaglio) e i fogli sono voci nella cronologia del browser (`pushState`, `Nav` in App.tsx),
   quindi "indietro" torna alla schermata prima invece di uscire. I pulsanti ← usano `history.back()`.
@@ -287,7 +291,7 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - [ ] Da provare sui telefoni: serata condivisa tra i due, swipe, freccia indietro di Android.
 - [x] ⭐ "Dopo" anche dalla lista *Le canzoni* e freccia indietro in tutte le schermate (2026-12-05).
 - [x] Aggiungere a mano una canzone cantata alla serata (2026-12-05).
-- [ ] Togliere una canzone segnata per sbaglio nella serata (non c'è ancora).
+- [x] Togliere una canzone segnata per sbaglio nella serata (2026-12-05).
 
 ## Registro decisioni
 - 2026-11-23 — Creato il tema Material (seed `#A8EBF1`) e i token Penpot.
@@ -350,3 +354,5 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - 2026-12-05 — ⭐ dalla lista (esce alla pescata dopo), freccia indietro di Android in tutte le schermate,
   swipe del profilo sistemato sul telefono (`touch-action`), canzoni cantate aggiunte a mano dal dettaglio
   di stasera (richieste di Ester).
+- 2026-12-05 — Si può togliere una canzone cantata segnata per sbaglio (× nel dettaglio serata), con
+  "lapide" `removed` perché la sync non la faccia tornare.

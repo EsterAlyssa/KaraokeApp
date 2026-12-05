@@ -1,7 +1,7 @@
 import { Icon } from '../components/Icon';
 import { pool } from '../lib/draw';
 import { plural } from '../lib/format';
-import type { LiveNight } from '../lib/night';
+import { sungCount, type LiveNight } from '../lib/night';
 import type { Theme } from '../lib/storage';
 import { statusText, type SyncStatus } from '../lib/sync';
 import { MOODS, memberIni, memberSolo, type Member, type MoodId, type PersonId, type Song } from '../lib/types';
@@ -219,7 +219,7 @@ function NightBand(props: {
       </button>
     );
   }
-  const count = Object.keys(live.sung).length;
+  const count = sungCount(live);
   const sub = [plural(count, 'cantata', 'cantate'), props.laterCount ? `${props.laterCount} per dopo` : '', live.dj && `DJ ${live.dj}`]
     .filter(Boolean)
     .join(' · ');

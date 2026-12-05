@@ -11,6 +11,8 @@ export interface SungEntry {
   title: string;
   artist: string;
   key: number;
+  /** Tolta perché segnata per sbaglio (ms). Resta come "lapide": così la sync non la fa ricomparire. */
+  removed?: number;
 }
 
 /** "Dopo": canzone messa da parte stasera, la pesca la ripropone per prima. */
@@ -161,12 +163,35 @@ export const laterIds = (n: NightState) =>
         .map(([id]) => id)
     : [];
 
-/** Canzoni cantate, in ordine di tempo. */
-export const sungList = (x: NightInfo) => Object.values(x.sung).sort((a, b) => a.at - b.at);
+/** Canzoni cantate (senza quelle tolte), in ordine di tempo. */
+export const sungList = (x: NightInfo) => Object.values(x.sung).filter((e) => !e.removed).sort((a, b) => a.at - b.at);
+
+/** Quante canzoni cantate (senza quelle tolte). */
+export const sungCount = (x: NightInfo) => sungList(x).length;
+
+/** Toglie una canzone segnata per sbaglio, dalla serata in corso o da una del registro. */
+export function removeSung(n: NightState, nightId: string, key: string, now = Date.now()): NightState {
+  const drop = <T extends NightInfo>(x: T): T =>
+    x.sung[key] ? { ...x, sung: { ...x.sung, [key]: { ...x.sung[key], removed: now } } } : x;
+  if (n.live?.id === nightId) {
+    const e = n.live.sung[key];
+    // Stasera torna in pesca (se non è stata cantata un'altra volta).
+    const still = e && sungList(n.live).some((x) => x.id === e.id && `${x.id}:${x.at}` !== key);
+    const seen = { ...n.seen };
+    if (e && !still) delete seen[e.id];
+    return { ...n, seen, live: drop(n.live) };
+  }
+  return { ...n, history: historyOf(n).map((p) => (p.id === nightId ? drop(p) : p)) };
+}
 
 // ---------- unione tra telefoni ----------
 
-const mergeSung = (a: Record<string, SungEntry>, b: Record<string, SungEntry>) => ({ ...a, ...b });
+/** Somma delle cantate; una canzone tolta su un telefono resta tolta per tutti. */
+function mergeSung(a: Record<string, SungEntry>, b: Record<string, SungEntry>) {
+  const out = { ...a };
+  for (const [k, e] of Object.entries(b)) if (!out[k] || !out[k].removed) out[k] = e;
+  return out;
+}
 
 function mergeInfo<T extends NightInfo>(a: T, b: T): Omit<T, 'sung'> & { sung: Record<string, SungEntry> } {
   const info = b.infoAt > a.infoAt ? b : a;
@@ -219,7 +244,7 @@ function mergeLive(a: NightState, b: NightState): Pick<NightState, 'live' | 'his
   // Due serate diverse iniziate offline sui due telefoni: resta la più recente;
   // la più vecchia, se ha canzoni, va nel registro chiusa quando è iniziata l'altra.
   const [older, newer] = x.startedAt <= y.startedAt ? [x, y] : [y, x];
-  if (Object.keys(older.sung).length) history = mergeHistory(history, [toPast(older, newer.startedAt, false)]);
+  if (sungCount(older)) history = mergeHistory(history, [toPast(older, newer.startedAt, false)]);
   return { live: newer, history };
 }
 
@@ -253,8 +278,13 @@ export function mergeNight(a: NightState, b: NightState): NightState {
   });
 }
 
+const sungSig = (x: NightInfo) =>
+  Object.entries(x.sung)
+    .map(([k, e]) => (e.removed ? `${k}x` : k))
+    .sort();
+
 const liveSig = (l: LiveNight | null | undefined) =>
-  l ? [l.id, l.infoAt, Object.keys(l.sung).sort(), Object.entries(l.later).map(([k, m]) => `${k}${m.at}${m.on}`).sort()] : null;
+  l ? [l.id, l.infoAt, sungSig(l), Object.entries(l.later).map(([k, m]) => `${k}${m.at}${m.on}`).sort()] : null;
 
 /** Firma della serata: cambia solo se cambia qualcosa che conta. */
 export const nightSignature = (n: NightState) =>
@@ -266,7 +296,7 @@ export const nightSignature = (n: NightState) =>
     n.serataAt,
     Object.entries(n.seen).sort(),
     liveSig(n.live),
-    historyOf(n).map((p) => [p.id, p.closedAt, !!p.auto, p.infoAt, Object.keys(p.sung).length]),
+    historyOf(n).map((p) => [p.id, p.closedAt, !!p.auto, p.infoAt, sungSig(p)]),
   ]);
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);

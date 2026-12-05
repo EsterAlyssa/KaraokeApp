@@ -4,12 +4,12 @@ import { Chip, TopBar } from '../components/Chip';
 import { Icon } from '../components/Icon';
 import { hm, joinNames, keyText, nightBadge, nightTitle, plural } from '../lib/format';
 import type { GroupInfo } from '../lib/group';
-import { sungList, type LiveNight, type NightInfo, type PastNight } from '../lib/night';
+import { sungCount, sungList, type LiveNight, type NightInfo, type PastNight } from '../lib/night';
 import { memberIni, personName, type Member, type PersonId, type Song } from '../lib/types';
 
 /** Chi ha cantato in una serata, nell'ordine dei componenti del gruppo. */
 function singersOf(n: NightInfo, members: Member[]): string {
-  const ids = new Set<PersonId>(Object.values(n.sung).flatMap((e) => e.who));
+  const ids = new Set<PersonId>(sungList(n).flatMap((e) => e.who));
   const known = members.filter((m) => ids.has(m.id)).map((m) => m.name);
   const other = [...ids].filter((id) => !members.some((m) => m.id === id)).map(personName);
   return joinNames([...known, ...other]);
@@ -31,8 +31,8 @@ export function Profile(props: {
   const { members, me, history, live } = props;
   const meMember = members.find((m) => m.id === me) ?? null;
   const all: NightInfo[] = live ? [live, ...history] : history;
-  const sungCount = history.reduce(
-    (a, n) => a + Object.values(n.sung).filter((e) => !meMember || e.who.includes(meMember.id)).length,
+  const mySung = history.reduce(
+    (a, n) => a + sungList(n).filter((e) => !meMember || e.who.includes(meMember.id)).length,
     0,
   );
   const byLocale = new Map<string, number>();
@@ -90,7 +90,7 @@ export function Profile(props: {
             <span className="muted small">{history.length === 1 ? 'serata' : 'serate'}</span>
           </div>
           <div className="stat">
-            <span className="stat__num">{sungCount}</span>
+            <span className="stat__num">{mySung}</span>
             <span className="muted small">{meMember ? 'cantate da te' : 'canzoni cantate'}</span>
           </div>
           <div className="stat">
@@ -107,7 +107,7 @@ export function Profile(props: {
           {all.map((n) => {
             const b = nightBadge(n.startedAt);
             const isLive = live?.id === n.id;
-            const count = Object.keys(n.sung).length;
+            const count = sungCount(n);
             const who = singersOf(n, members);
             return (
               <button key={n.id} type="button" className="night-row glass" onClick={() => props.onOpen(n.id)}>
@@ -146,8 +146,11 @@ export function NightDetail(props: {
   onBack: () => void;
   /** Solo per la serata in corso: apre il foglio per segnare una canzone cantata a mano. */
   onAddSung?: () => void;
+  /** Toglie una canzone segnata per sbaglio (chiave `${id}:${at}`). */
+  onRemove?: (key: string) => void;
 }) {
   const { night: n, members } = props;
+  const [asking, setAsking] = useState<string | null>(null);
   const songs = sungList(n);
   const who = singersOf(n, members);
   const past = n as PastNight;
@@ -201,18 +204,53 @@ export function NightDetail(props: {
             </button>
           )}
           <ol className="sung">
-            {songs.map((e, i) => (
-              <li key={`${e.id}:${e.at}`} className="sung__row">
-                <span className="sung__n">{i + 1}</span>
-                <span className="sung__text">
-                  <span className="sung__title">{e.title}</span>
-                  <span className="muted small">
-                    {[e.artist, whoSang(e.who, members)].filter(Boolean).join(' · ')}
+            {songs.map((e, i) => {
+              const k = `${e.id}:${e.at}`;
+              return (
+                <li key={k} className="sung__row">
+                  <span className="sung__n">{i + 1}</span>
+                  <span className="sung__text">
+                    <span className="sung__title">{e.title}</span>
+                    <span className="muted small">
+                      {asking === k
+                        ? 'Toglierla dalla serata?'
+                        : [e.artist, whoSang(e.who, members)].filter(Boolean).join(' · ')}
+                    </span>
                   </span>
-                </span>
-                <span className="key-pill">{keyText(e.key)}</span>
-              </li>
-            ))}
+                  {asking === k ? (
+                    <>
+                      <button type="button" className="sung__btn" onClick={() => setAsking(null)}>
+                        No
+                      </button>
+                      <button
+                        type="button"
+                        className="sung__btn sung__btn--danger"
+                        onClick={() => {
+                          setAsking(null);
+                          props.onRemove?.(k);
+                        }}
+                      >
+                        Togli
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <span className="key-pill">{keyText(e.key)}</span>
+                      {props.onRemove && (
+                        <button
+                          type="button"
+                          className="sung__x"
+                          aria-label={`Togli ${e.title} dalla serata`}
+                          onClick={() => setAsking(k)}
+                        >
+                          <Icon name="close" size={18} />
+                        </button>
+                      )}
+                    </>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         </section>
       </div>
@@ -296,7 +334,7 @@ export function StartSheet(props: {
 
 export function CloseSheet(props: { live: LiveNight; onClose: () => void; onCancel: () => void }) {
   const n = props.live;
-  const count = Object.keys(n.sung).length;
+  const count = sungCount(n);
   return (
     <Sheet label="Chiudi serata" onCancel={props.onCancel}>
       <h2 className="display display--sm">Chiudi la serata?</h2>
