@@ -170,7 +170,7 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 7. **Inizia serata** (foglio dal basso) — locale, paese, DJ, tutti facoltativi; i locali delle ultime serate
    come suggerimento (un tocco compila anche paese e DJ). **Chiudi serata** — riepilogo → *Chiudi e salva*.
 8. **Profilo** (entra da sinistra) — chi sono, i componenti del gruppo (tocco = "sei tu"), numeri (serate,
-   cantate da me o in tutto, locale preferito) e **Le serate** (registro, con quella in corso in cima).
+   cantate da me o in tutto, locale più frequentato; serata in corso compresa) e **Le serate** (registro, con quella in corso in cima).
 9. **Dettaglio serata** (entra da destra) — locale, paese, DJ, data e orari, chi ha cantato, canzoni
    cantate in ordine con chi e tonalità. Per la serata in corso: **"Aggiungi una canzone"** (foglio con
    ricerca, propone prima quelle per dopo, e "Chi l'ha cantata?") con due bottoni: *Segna come cantata*

@@ -31,12 +31,13 @@ export function Profile(props: {
   const { members, me, history, live } = props;
   const meMember = members.find((m) => m.id === me) ?? null;
   const all: NightInfo[] = live ? [live, ...history] : history;
-  const mySung = history.reduce(
+  // Contatori: serata in corso compresa.
+  const mySung = all.reduce(
     (a, n) => a + sungList(n).filter((e) => !meMember || e.who.includes(meMember.id)).length,
     0,
   );
   const byLocale = new Map<string, number>();
-  for (const n of history) if (n.locale) byLocale.set(n.locale, (byLocale.get(n.locale) ?? 0) + 1);
+  for (const n of all) if (n.locale) byLocale.set(n.locale, (byLocale.get(n.locale) ?? 0) + 1);
   const fav = [...byLocale.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '—';
 
   return (
@@ -86,8 +87,8 @@ export function Profile(props: {
 
         <section className="stats">
           <div className="stat">
-            <span className="stat__num">{history.length}</span>
-            <span className="muted small">{history.length === 1 ? 'serata' : 'serate'}</span>
+            <span className="stat__num">{all.length}</span>
+            <span className="muted small">{all.length === 1 ? 'serata' : 'serate'}</span>
           </div>
           <div className="stat">
             <span className="stat__num">{mySung}</span>
@@ -95,7 +96,7 @@ export function Profile(props: {
           </div>
           <div className="stat">
             <span className="stat__text">{fav}</span>
-            <span className="muted small">locale preferito</span>
+            <span className="muted small">locale più frequentato</span>
           </div>
         </section>
 
