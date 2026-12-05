@@ -1237,6 +1237,20 @@ body {
   flex-direction: column;
   gap: 22px;
 }
+/* Nei contenitori che scorrono i pezzi non si schiacciano (il bottone "Aggiungi" si deformava). */
+.profile > * {
+  flex-shrink: 0;
+}
+/* Dettaglio serata: info e "Aggiungi" restano ferme, scorrono solo le canzoni. */
+.profile--fixed {
+  flex: none;
+  padding-bottom: 14px;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.profile--list {
+  padding-top: 16px;
+}
 .profile__me {
   display: flex;
   align-items: center;
@@ -1599,7 +1613,6 @@ body {
 .btn-glass--sm {
   height: 52px;
   font-size: 17px;
-  margin-top: 6px;
 }
 .pick-list {
   display: flex;

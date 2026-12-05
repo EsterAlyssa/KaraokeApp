@@ -171,7 +171,7 @@ export function NightDetail(props: {
         backLabel="Indietro"
         action={props.live ? <span className="pill pill--lg">In corso</span> : undefined}
       />
-      <div className="scroll profile">
+      <div className="profile profile--fixed">
         <div className="facts glass">
           <div className="fact">
             <Icon name="pin" size={22} />
@@ -204,7 +204,8 @@ export function NightDetail(props: {
             Aggiungi una canzone
           </button>
         )}
-
+      </div>
+      <div className="scroll profile profile--list">
         {props.later && props.later.length > 0 && (
           <section className="stack stack--tight">
             <h3 className="h3">

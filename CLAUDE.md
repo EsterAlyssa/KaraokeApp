@@ -176,7 +176,8 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
    ricerca, propone prima quelle per dopo, e "Chi l'ha cantata?") con due bottoni: *Segna come cantata*
    (vale come *La canto*: ultima volta, gradimento +1, non esce più in pesca stasera) e **⭐ Per dopo**
    (canzone che si vuole cantare ma non ancora chiesta al DJ). Sopra le cantate, la sezione **Per dopo**:
-   ogni canzone ha *Cantata* (segnata cantata da chi è scelto in "Chi canta?" in home) e la × per toglierla. La **×** su una canzone cantata
+   ogni canzone ha *Cantata* (segnata cantata da chi è scelto in "Chi canta?" in home) e la × per toglierla.
+   Info della serata e "Aggiungi una canzone" restano fermi in alto: scorrono solo le canzoni. La **×** su una canzone cantata
    (stasera o nel registro) chiede "Toglierla dalla serata?" → *Togli*: sparisce dalla serata e stasera
    torna in pesca (ultima volta e gradimento della canzone restano come sono).
 - **Freccia indietro di Android**: tutte le schermate (Pesca, Lista, Nuova/Modifica canzone, Chiave,
