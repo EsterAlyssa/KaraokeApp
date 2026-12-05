@@ -158,8 +158,9 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
    Si cantano dalla lista Per dopo (*Cantata*) o si tolgono con la ×. Senza serata in corso: avviso
    "Inizia una serata…".
    Stato vuoto: "Finite le canzoni" → *Cambia filtri* / *Ricomincia la serata*.
-3. **Le canzoni** — elenco con ricerca, filtri (cantante, mood, "mai cantata") e
-   ordinamento (da più tempo / più recenti / A–Z). Dopo Modifica o Aggiungi la lista torna com'era
+3. **Le canzoni** — elenco con ricerca, **bollini "chi canta" sempre visibili** sotto la ricerca (stessa
+   regola della pesca, con una frase che la spiega), ordinamento in un menu a tendina (da più tempo /
+   recenti / A–Z) e **Filtri** accanto (mood, "mai cantate"), tutto su una riga. Dopo Modifica o Aggiungi la lista torna com'era
    (scorrimento, ricerca, filtri, ordine; se la canzone toccata non si vede, ci scorre sopra).
    Tornando in home la lista riparte da capo.
    Con una serata in corso ogni canzone ha una **⭐ stella** ("la cantiamo quella?"): la mette per dopo
@@ -380,3 +381,4 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - 2026-12-05 — Pesca in serata: le canzoni "per dopo" non escono più in pesca (stanno in "Stasera");
   sync che riparte subito se si tocca qualcosa mentre è in viaggio.
 - 2026-12-05 — Mockup della serata allineato al codice (nuovi riquadri Stasera, Aggiungi una canzone, Le canzoni ⭐).
+- 2026-12-05 — Le canzoni: filtro per chi canta sempre visibile, ordinamento a tendina + Filtri su una riga.

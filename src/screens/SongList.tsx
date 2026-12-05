@@ -92,7 +92,14 @@ export function SongList({
     return L.sort((a, b) => a.title.localeCompare(b.title, 'it'));
   }, [songs, query, sort, fPeople, fMoods, fNever]);
 
-  const nF = fPeople.length + fMoods.length + (fNever ? 1 : 0);
+  const nF = fMoods.length + (fNever ? 1 : 0);
+  const chosen = members.filter((m) => fPeople.includes(m.id)).map((m) => m.name);
+  const whoHint =
+    chosen.length === 0
+      ? ''
+      : chosen.length === 1
+        ? `Le canzoni che ${chosen[0]} canta anche da sola/o`
+        : `Le canzoni con ${chosen.slice(0, -1).join(', ')} e ${chosen[chosen.length - 1]} insieme`;
 
   return (
     <main className="screen screen--bar">
@@ -117,15 +124,36 @@ export function SongList({
             placeholder="Cerca titolo o artista"
           />
         </label>
-        <div className="chips">
-          {SORTS.map(([id, label]) => (
-            <Chip key={id} selected={sort === id} onClick={() => setSort(id)}>
-              {label}
-            </Chip>
-          ))}
+        {members.length > 0 && (
+          <div className="list-who" role="group" aria-label="Chi canta (come nella pesca)">
+            {members.map((o) => (
+              <Chip
+                key={o.id}
+                selected={fPeople.includes(o.id)}
+                onClick={() => setFPeople(fPeople.includes(o.id) ? fPeople.filter((x) => x !== o.id) : [...fPeople, o.id])}
+              >
+                {o.name}
+              </Chip>
+            ))}
+          </div>
+        )}
+        {whoHint && <p className="muted small list-hint">{whoHint}</p>}
+        <div className="list-sort">
+          <label className="chip sort-pick">
+            <span className="sr-only">Ordina</span>
+            <Icon name="list" size={18} />
+            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+              {SORTS.map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <Icon name="chevron" size={16} />
+          </label>
           <button
             type="button"
-            className="chip chip--end"
+            className="chip"
             aria-pressed={open || nF > 0}
             aria-expanded={open}
             onClick={() => setOpen(!open)}
@@ -136,18 +164,6 @@ export function SongList({
         </div>
         {open && (
           <div className="filters">
-            <span className="label">Chi canta (come nella pesca)</span>
-            <div className="chips">
-              {members.map((o) => (
-                <Chip
-                  key={o.id}
-                  selected={fPeople.includes(o.id)}
-                  onClick={() => setFPeople(fPeople.includes(o.id) ? fPeople.filter((x) => x !== o.id) : [...fPeople, o.id])}
-                >
-                  {o.name}
-                </Chip>
-              ))}
-            </div>
             <span className="label">Mood</span>
             <div className="chips">
               {MOODS.map((o) => (
