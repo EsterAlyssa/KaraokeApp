@@ -1,11 +1,11 @@
 // Profilo (entra da sinistra), dettaglio di una serata (entra da destra) e i fogli Inizia/Chiudi serata.
 import { useState } from 'react';
-import { TopBar } from '../components/Chip';
+import { Chip, TopBar } from '../components/Chip';
 import { Icon } from '../components/Icon';
 import { hm, joinNames, keyText, nightBadge, nightTitle, plural } from '../lib/format';
 import type { GroupInfo } from '../lib/group';
 import { sungList, type LiveNight, type NightInfo, type PastNight } from '../lib/night';
-import { memberIni, personName, type Member, type PersonId } from '../lib/types';
+import { memberIni, personName, type Member, type PersonId, type Song } from '../lib/types';
 
 /** Chi ha cantato in una serata, nell'ordine dei componenti del gruppo. */
 function singersOf(n: NightInfo, members: Member[]): string {
@@ -144,6 +144,8 @@ export function NightDetail(props: {
   live: boolean;
   members: Member[];
   onBack: () => void;
+  /** Solo per la serata in corso: apre il foglio per segnare una canzone cantata a mano. */
+  onAddSung?: () => void;
 }) {
   const { night: n, members } = props;
   const songs = sungList(n);
@@ -192,6 +194,12 @@ export function NightDetail(props: {
         <section className="stack stack--tight">
           <h3 className="h3">{plural(songs.length, 'canzone cantata', 'canzoni cantate')}</h3>
           {songs.length === 0 && <p className="muted body">Ancora nessuna canzone: pescate la prima!</p>}
+          {props.onAddSung && (
+            <button type="button" className="btn-glass btn-glass--sm" onClick={props.onAddSung}>
+              <Icon name="plus" size={22} />
+              Aggiungi una canzone cantata
+            </button>
+          )}
           <ol className="sung">
             {songs.map((e, i) => (
               <li key={`${e.id}:${e.at}`} className="sung__row">
@@ -305,6 +313,98 @@ export function CloseSheet(props: { live: LiveNight; onClose: () => void; onCanc
       </button>
       <button type="button" className="btn-glass" onClick={props.onCancel}>
         Si canta ancora
+      </button>
+    </Sheet>
+  );
+}
+
+const norm = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim();
+
+/** Foglio "Aggiungi una canzone cantata": per le canzoni cantate senza passare dalla pesca. */
+export function AddSungSheet(props: {
+  songs: Song[];
+  members: Member[];
+  /** Chi canta adesso secondo la home: proposto come cantante. */
+  who: PersonId[];
+  /** Canzoni messe da parte per dopo: proposte per prime. */
+  later: string[];
+  onAdd: (id: string, who: PersonId[]) => void;
+  onCancel: () => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [pick, setPick] = useState<string | null>(null);
+  const [who, setWho] = useState<PersonId[]>(props.who);
+  const q = norm(query);
+  const results = q
+    ? props.songs.filter((s) => norm(`${s.title} ${s.artist}`).includes(q)).slice(0, 8)
+    : props.later.map((id) => props.songs.find((s) => s.id === id)).filter((s): s is Song => !!s);
+  const picked = props.songs.find((s) => s.id === pick) ?? null;
+  const toggle = (id: PersonId) => setWho(who.includes(id) ? who.filter((x) => x !== id) : [...who, id]);
+  return (
+    <Sheet label="Aggiungi una canzone cantata" onCancel={props.onCancel}>
+      <div className="sheet__head">
+        <h2 className="display display--sm">Avete cantato…</h2>
+        <p className="muted">Una canzone scelta senza pescarla: finisce nella serata.</p>
+      </div>
+      <label className="field">
+        Canzone
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setPick(null);
+          }}
+          placeholder="Cerca titolo o artista"
+          autoComplete="off"
+        />
+      </label>
+      {!q && results.length > 0 && <p className="muted small">Quelle messe da parte per dopo:</p>}
+      {q && results.length === 0 && <p className="muted small">Nessuna canzone trovata: aggiungila prima da «Le canzoni».</p>}
+      {results.length > 0 && (
+        <div className="pick-list">
+          {results.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className="pick"
+              aria-pressed={pick === s.id}
+              onClick={() => setPick(pick === s.id ? null : s.id)}
+            >
+              <span className="sung__text">
+                <span className="sung__title">{s.title}</span>
+                {s.artist && <span className="muted small">{s.artist}</span>}
+              </span>
+              <span className="key-pill">{keyText(s.key)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {props.members.length > 0 && (
+        <div className="stack stack--tight">
+          <span className="field-label">Chi l'ha cantata?</span>
+          <div className="chips">
+            {props.members.map((m) => (
+              <Chip key={m.id} selected={who.includes(m.id)} onClick={() => toggle(m.id)}>
+                {m.name}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      )}
+      <button
+        type="button"
+        className="btn-primary"
+        disabled={!picked || who.length === 0}
+        onClick={() => picked && props.onAdd(picked.id, who)}
+      >
+        <Icon name="mic" size={22} stroke={1.7} />
+        {picked ? 'Segna come cantata' : 'Scegli la canzone'}
       </button>
     </Sheet>
   );

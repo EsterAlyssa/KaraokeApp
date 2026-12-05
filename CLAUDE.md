@@ -156,6 +156,9 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
    ordinamento (da più tempo / più recenti / A–Z). Dopo Modifica o Aggiungi la lista torna com'era
    (scorrimento, ricerca, filtri, ordine; se la canzone toccata non si vede, ci scorre sopra).
    Tornando in home la lista riparte da capo.
+   Con una serata in corso ogni canzone ha una **⭐ stella** ("la cantiamo quella?"): la mette per dopo e
+   la pesca la propone **alla pescata successiva** (se va bene per "Chi canta?" e i filtri; se era già
+   uscita stasera torna lo stesso). Di nuovo la stella = tolta.
 4. **Nuova canzone** — titolo, artista, tonalità, chi la canta, mood → *Salva canzone*.
 5. **Modifica canzone** — si apre toccando una canzone in *Le canzoni*; stesso modulo già compilato,
    in più "Segna come mai cantata". Tonalità da −12 a +12. "Chi la canta": bollini persona (anche più
@@ -167,10 +170,15 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 8. **Profilo** (entra da sinistra) — chi sono, i componenti del gruppo (tocco = "sei tu"), numeri (serate,
    cantate da me o in tutto, locale preferito) e **Le serate** (registro, con quella in corso in cima).
 9. **Dettaglio serata** (entra da destra) — locale, paese, DJ, data e orari, chi ha cantato, canzoni
-   cantate in ordine con chi e tonalità.
-- **Freccia indietro di Android**: profilo, dettaglio e fogli sono voci nella cronologia del browser
-  (`pushState`), quindi "indietro" torna alla schermata prima invece di uscire. I pulsanti ← usano
-  `history.back()`. Le altre schermate (Pesca, Lista…) non sono ancora nella cronologia.
+   cantate in ordine con chi e tonalità. Per la serata in corso: **"Aggiungi una canzone cantata"**
+   (foglio con ricerca, propone prima quelle per dopo, e "Chi l'ha cantata?"): vale come *La canto*
+   (ultima volta, gradimento +1, non esce più in pesca stasera).
+- **Freccia indietro di Android**: tutte le schermate (Pesca, Lista, Nuova/Modifica canzone, Chiave,
+  Profilo, Dettaglio) e i fogli sono voci nella cronologia del browser (`pushState`, `Nav` in App.tsx),
+  quindi "indietro" torna alla schermata prima invece di uscire. I pulsanti ← usano `history.back()`.
+- **Swipe del profilo**: `.home` ha `touch-action: pan-y`, altrimenti sul telefono il browser si prende il
+  gesto orizzontale e lo annulla (`pointercancel`). Partire un po' dentro lo schermo: dal bordo sinistro
+  Android fa il suo "indietro".
 
 ## Modello dati di una canzone
 ```
@@ -277,7 +285,9 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - Mockup fatto sul canvas Design (non Penpot: Ester era fuori casa), fila "Modalità serata e profilo".
 - [x] Approvato il mockup (⭐ Dopo compreso) e **implementato nel codice** (2026-12-05).
 - [ ] Da provare sui telefoni: serata condivisa tra i due, swipe, freccia indietro di Android.
-- [ ] Idea: ⭐ "Dopo" anche dalla lista *Le canzoni* (per il "la cantiamo quella?").
+- [x] ⭐ "Dopo" anche dalla lista *Le canzoni* e freccia indietro in tutte le schermate (2026-12-05).
+- [x] Aggiungere a mano una canzone cantata alla serata (2026-12-05).
+- [ ] Togliere una canzone segnata per sbaglio nella serata (non c'è ancora).
 
 ## Registro decisioni
 - 2026-11-23 — Creato il tema Material (seed `#A8EBF1`) e i token Penpot.
@@ -337,3 +347,6 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   serate (solo le cantate) nel Profilo, condiviso tra i telefoni dentro `night.json`. ⭐ Dopo nella pesca.
   Profilo personale: "chi sono" sul telefono + componenti del gruppo; si apre col bottone o con lo swipe
   verso destra; freccia indietro di Android gestita con la cronologia del browser. Niente liste salvate.
+- 2026-12-05 — ⭐ dalla lista (esce alla pescata dopo), freccia indietro di Android in tutte le schermate,
+  swipe del profilo sistemato sul telefono (`touch-action`), canzoni cantate aggiunte a mano dal dettaglio
+  di stasera (richieste di Ester).

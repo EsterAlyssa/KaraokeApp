@@ -48,12 +48,12 @@ import { Draw, type DrawPhase } from './screens/Draw';
 import { SongList, type ListView } from './screens/SongList';
 import { AddSong } from './screens/AddSong';
 import { SyncSettings } from './screens/SyncSettings';
-import { CloseSheet, NightDetail, Profile, StartSheet } from './screens/Profile';
+import { AddSungSheet, CloseSheet, NightDetail, Profile, StartSheet } from './screens/Profile';
 
 type Screen = 'home' | 'draw' | 'list' | 'add' | 'edit' | 'sync';
 
 /** Pannelli sopra la home: profilo, dettaglio di una serata, fogli Inizia/Chiudi serata. */
-type Overlay = 'profile' | 'detail' | 'start' | 'close';
+type Overlay = 'profile' | 'detail' | 'start' | 'close' | 'addsung';
 
 /**
  * Dove si è: le schermate aperte una sopra l'altra a partire dalla home (vuoto = home) e i pannelli.
@@ -303,7 +303,15 @@ export default function App() {
       const sw = swipe.current;
       if (!sw) return;
       const dx = e.clientX - sw.x;
-      if (!sw.on && dx * dir > 14 && Math.abs(dx) > Math.abs(e.clientY - sw.y) * 1.5) sw.on = true;
+      if (!sw.on && dx * dir > 14 && Math.abs(dx) > Math.abs(e.clientY - sw.y) * 1.5) {
+        sw.on = true;
+        // Il dito resta "nostro" anche se esce dal bottone o dalla bolla su cui era partito.
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          /* niente */
+        }
+      }
       if (sw.on) setPull(dir === 1 ? Math.max(0, dx) : Math.min(0, dx));
     },
     onPointerUp: () => {
@@ -316,8 +324,12 @@ export default function App() {
       if (far) done();
     },
     onPointerCancel: () => {
+      // Se il browser si riprende il gesto a metà, vale comunque quanto si era già trascinato.
+      const sw = swipe.current;
       swipe.current = null;
+      const far = !!sw?.on && Math.abs(pullRef.current) > SWIPE_OPEN;
       setPull(0);
+      if (far) done();
     },
     onClickCapture: (e) => {
       if (swiped.current) {
@@ -413,6 +425,17 @@ export default function App() {
     setNight((n) => closeLive(n));
     popOv();
     showToast('Serata salvata nel profilo');
+  };
+
+  /** Canzone cantata senza pescarla, segnata a mano dal dettaglio di stasera: vale come «La canto». */
+  const addSungByHand = (id: string, who: PersonId[]) => {
+    const song = songs.find((s) => s.id === id);
+    if (!song || !night.live) return;
+    setSongs(songs.map((s) => (s.id === id ? touch(s, { lastSung: today(), score: s.score + 1 }) : s)));
+    const now = Date.now();
+    setNight((x) => addSung(markSeen(x, id, now), { id, at: now, who, title: song.title, artist: song.artist, key: song.key }));
+    popOv();
+    showToast(`«${song.title}» segnata tra le cantate`);
   };
 
   const openDetail = (id: string) => {
@@ -606,12 +629,28 @@ export default function App() {
           if (!n) return null;
           return (
             <div className="panel panel--right panel--in-right">
-              <NightDetail night={n} live={!!live} members={members} onBack={popOv} />
+              <NightDetail
+                night={n}
+                live={!!live}
+                members={members}
+                onBack={popOv}
+                onAddSung={live ? () => pushOv('addsung') : undefined}
+              />
             </div>
           );
         })()}
 
       {top === 'start' && <StartSheet history={historyOf(night)} onStart={startNightWith} onCancel={popOv} />}
+      {top === 'addsung' && night.live && (
+        <AddSungSheet
+          songs={songs}
+          members={members}
+          who={people}
+          later={laterIds(night)}
+          onAdd={addSungByHand}
+          onCancel={popOv}
+        />
+      )}
       {top === 'close' && night.live && <CloseSheet live={night.live} onClose={closeNight} onCancel={popOv} />}
 
       {toast && (

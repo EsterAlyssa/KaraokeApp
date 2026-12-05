@@ -344,6 +344,9 @@ input::placeholder {
   gap: 26px;
   padding: 26px 22px;
   overflow-y: auto;
+  /* Lo swipe orizzontale (verso il profilo) lo gestisce l'app: senza questo, sul telefono il browser
+     si prende il gesto e annulla il trascinamento (pointercancel). */
+  touch-action: pan-y;
 }
 .home__head {
   display: flex;
@@ -1579,4 +1582,40 @@ body {
 }
 .list .muted.small svg {
   vertical-align: -2px;
+}
+
+/* Foglio "Aggiungi una canzone cantata" (dal dettaglio di stasera) */
+.field-label {
+  font-size: 18px;
+  font-weight: 700;
+}
+.btn-glass--sm {
+  height: 52px;
+  font-size: 17px;
+  margin-top: 6px;
+}
+.pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 34vh;
+  overflow-y: auto;
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+}
+.pick[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 16%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
