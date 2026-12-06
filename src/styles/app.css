@@ -2083,3 +2083,51 @@ body {
 .app {
   height: var(--app-h, 100dvh);
 }
+
+/* Versione semplice: i bottoni che hanno solo un simbolo mostrano una parola (Aggiungi, Togli, Mostra). */
+[data-simple] .has-word > svg {
+  display: none;
+}
+[data-simple] .has-word {
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  padding: 0 14px;
+  font-size: 17px;
+  font-weight: 700;
+}
+[data-simple] .sung__x.has-word {
+  margin-right: 0;
+  border: 1.5px solid var(--line-strong);
+  color: var(--ink);
+}
+[data-simple] .has-word-below {
+  flex-direction: column;
+  gap: 0;
+  height: auto;
+  min-height: 52px;
+  font-size: 13px;
+  font-weight: 700;
+}
+[data-simple] .song__star.has-word-below {
+  width: 56px;
+  right: 2px;
+  bottom: 2px;
+  border-radius: 14px;
+}
+[data-simple] .secret__eye.has-word {
+  border: 1.5px solid var(--line-strong);
+  display: flex;
+  align-items: center;
+}
+[data-simple] .secret input {
+  padding-right: 120px;
+}
+[data-simple] .topbar__title {
+  min-width: 0;
+  font-size: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

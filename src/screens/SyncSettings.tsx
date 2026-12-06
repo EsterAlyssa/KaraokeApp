@@ -63,12 +63,15 @@ export function SyncSettings({
             />
             <button
               type="button"
-              className="secret__eye"
+              className="secret__eye has-word"
               aria-label={show ? 'Nascondi la chiave' : 'Mostra la chiave'}
               aria-pressed={show}
               onClick={() => setShow(!show)}
             >
               <Icon name={show ? 'eyeOff' : 'eye'} size={24} />
+              <span className="simple-only" aria-hidden="true">
+                {show ? 'Nascondi' : 'Mostra'}
+              </span>
             </button>
           </div>
         </div>

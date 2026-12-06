@@ -148,6 +148,8 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   schermate e stesse funzioni, cambia solo la grafica** (decisione di Ester, 2026-12-06): `data-simple` su
   `<html>`, regole `[data-simple]` in fondo ad `app.css` (scritte più grandi, superfici piene senza
   trasparenze, niente macchie di sfondo, "Indietro" e "Profilo" scritti per intero: classe `.simple-only`).
+  I bottoni con solo un simbolo mostrano una parola (classe `.has-word`: + → *Aggiungi*, × → *Togli*, occhietto →
+  *Mostra*/*Nascondi*; la stella della lista ha sotto *Scegli*/*Scelta*). Ogni bottone nuovo con solo un'icona va trattato così.
   Non aggiungere funzioni solo a una delle due versioni.
 
 ## Schermate (dal mockup)

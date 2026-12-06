@@ -110,8 +110,11 @@ export function SongList({
         title="Le canzoni"
         onBack={onBack}
         action={
-          <button type="button" className="round round--primary" aria-label="Aggiungi canzone" onClick={onAdd}>
+          <button type="button" className="round round--primary has-word" aria-label="Aggiungi canzone" onClick={onAdd}>
             <Icon name="plus" size={22} stroke={1.7} />
+            <span className="simple-only" aria-hidden="true">
+              Aggiungi
+            </span>
           </button>
         }
       />
@@ -235,12 +238,15 @@ export function SongList({
               {later && (
                 <button
                   type="button"
-                  className="song__star"
+                  className="song__star has-word-below"
                   aria-pressed={isLater}
                   aria-label={`${isLater ? 'Togli da' : 'Metti tra'} quelle per dopo: ${s.title}`}
                   onClick={() => onLater(s.id)}
                 >
                   <Icon name="star" size={24} filled={isLater} stroke={1.6} />
+                  <span className="simple-only" aria-hidden="true">
+                    {isLater ? 'Scelta' : 'Scegli'}
+                  </span>
                 </button>
               )}
             </div>

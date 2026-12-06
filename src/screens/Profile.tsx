@@ -276,11 +276,14 @@ export function NightDetail(props: {
                   </button>
                   <button
                     type="button"
-                    className="sung__x"
+                    className="sung__x has-word"
                     aria-label={`Togli ${s.title} da quelle per dopo`}
                     onClick={() => props.onUnlater?.(s.id)}
                   >
                     <Icon name="close" size={18} />
+                    <span className="simple-only" aria-hidden="true">
+                      Togli
+                    </span>
                   </button>
                 </li>
               ))}
@@ -327,11 +330,14 @@ export function NightDetail(props: {
                       {props.onRemove && (
                         <button
                           type="button"
-                          className="sung__x"
+                          className="sung__x has-word"
                           aria-label={`Togli ${e.title} dalla serata`}
                           onClick={() => setAsking(k)}
                         >
                           <Icon name="close" size={18} />
+                          <span className="simple-only" aria-hidden="true">
+                            Togli
+                          </span>
                         </button>
                       )}
                     </>
