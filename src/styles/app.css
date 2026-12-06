@@ -2164,6 +2164,8 @@ body {
   color: var(--ink);
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
   animation: tour-in 0.2s ease;
+  max-height: calc(100% - 24px - var(--safe-bottom));
+  overflow-y: auto;
 }
 @keyframes tour-in {
   from {

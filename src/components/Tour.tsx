@@ -58,6 +58,9 @@ export function Tour({ page, steps, onClose }: { page: string; steps: TourStep[]
   const [box, setBox] = useState<Box | null>(null);
   const [, setTick] = useState(0);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  /** Altezza del fumetto, misurata dopo averlo disegnato (dipende dal testo e dalla versione semplice). */
+  const [bubbleH, setBubbleH] = useState(0);
   const step = steps[i];
   const last = i === steps.length - 1;
 
@@ -70,7 +73,7 @@ export function Tour({ page, steps, onClose }: { page: string; steps: TourStep[]
       setBox({ top: r.top, left: r.left, width: r.width, height: r.height });
     };
     const el = step.sel ? find(page, step.sel) : null;
-    el?.scrollIntoView({ block: 'nearest' });
+    el?.scrollIntoView({ block: 'center' });
     measure();
     const raf = requestAnimationFrame(measure);
     const onResize = () => {
@@ -83,6 +86,11 @@ export function Tour({ page, steps, onClose }: { page: string; steps: TourStep[]
       window.removeEventListener('resize', onResize);
     };
   }, [page, step]);
+
+  useLayoutEffect(() => {
+    const h = bubbleRef.current?.offsetHeight ?? 0;
+    if (h !== bubbleH) setBubbleH(h);
+  });
 
   useEffect(() => {
     nextRef.current?.focus({ preventScroll: true });
@@ -104,13 +112,30 @@ export function Tour({ page, steps, onClose }: { page: string; steps: TourStep[]
     width: box.width + pad * 2,
     height: box.height + pad * 2,
   };
-  // Il fumetto va sotto l'elemento se è nella metà alta dello schermo, altrimenti sopra.
-  const below = hole ? hole.top + hole.height / 2 < H * 0.5 : true;
+  // Spazio davvero visibile: in basso c'è la barra dei tasti di Android (--nav-overlay) e un margine.
+  const navOverlay = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-overlay')) || 0;
+  const minTop = 12;
+  const maxBottom = H - navOverlay - 12;
+  const gap = 14;
+  // Il fumetto va dove c'è posto: sotto l'elemento, sopra, oppure (elemento troppo grande) in basso sopra di esso.
+  const fitsBelow = hole ? hole.top + hole.height + gap + bubbleH <= maxBottom : false;
+  const fitsAbove = hole ? hole.top - gap - bubbleH >= minTop : false;
+  const preferBelow = hole ? hole.top + hole.height / 2 < H * 0.5 : true;
+  const place: 'below' | 'above' | 'over' = !hole
+    ? 'over'
+    : (preferBelow && fitsBelow) || (fitsBelow && !fitsAbove)
+      ? 'below'
+      : fitsAbove
+        ? 'above'
+        : 'over';
+  const below = place === 'below';
   const bubbleStyle: React.CSSProperties = !hole
     ? { top: '50%', transform: 'translateY(-50%)' }
-    : below
-      ? { top: hole.top + hole.height + 14 }
-      : { bottom: H - hole.top + 14 };
+    : place === 'below'
+      ? { top: hole.top + hole.height + gap }
+      : place === 'above'
+        ? { bottom: H - hole.top + gap }
+        : { bottom: H - maxBottom };
   const arrowLeft = hole ? Math.min(Math.max(hole.left + hole.width / 2, 36), window.innerWidth - 36) : 0;
 
   return (
@@ -124,8 +149,8 @@ export function Tour({ page, steps, onClose }: { page: string; steps: TourStep[]
           style={{ top: hole.top, left: hole.left, width: hole.width, height: hole.height, borderRadius: radius(hole) }}
         />
       )}
-      <div className="tour__bubble" style={bubbleStyle}>
-        {hole && (
+      <div className="tour__bubble" style={bubbleStyle} ref={bubbleRef}>
+        {hole && place !== 'over' && (
           <span
             className={`tour__arrow ${below ? 'tour__arrow--up' : 'tour__arrow--down'}`}
             style={{ left: arrowLeft - 16 - 9 }}

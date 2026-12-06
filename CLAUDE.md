@@ -162,7 +162,8 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   (solo su questo telefono). Testi e passi in `src/lib/tour.ts`: ogni passo = selettore CSS dentro
   `[data-page="…"]` (attributo sul `<main>` di ogni schermata); i passi senza elemento si saltano.
   **Se si aggiunge o cambia un bottone importante, aggiornare i passi della guida.** Lo scuro è un SVG con il
-  buco (non `box-shadow` enorme).
+  buco (non `box-shadow` enorme). Il fumetto si misura e va dove ci sta (sotto, sopra, oppure in basso sopra l'elemento se
+  è troppo grande), tenendo conto della barra di Android (`--nav-overlay`): era tagliato sul Samsung in versione semplice.
 
 ## Schermate (dal mockup)
 1. **Home** (riorganizzata il 2026-12-06, **minimal e pulita**) — in alto il bottone del **Profilo** (iniziale
