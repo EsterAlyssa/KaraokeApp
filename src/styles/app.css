@@ -1472,6 +1472,33 @@ body {
     transform: translateY(100%);
   }
 }
+/* Zona in alto da cui si trascina giù il foglio per chiuderlo (anche dal titolo). */
+.sheet__drag {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: -10px -20px -8px;
+  height: 30px;
+  touch-action: none;
+  cursor: grab;
+}
+.sheet__head,
+.sheet > h2 {
+  touch-action: none;
+  padding-right: 56px;
+}
+.sheet .help-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1;
+}
+.sheet {
+  transition: transform 0.2s ease;
+}
+.sheet--drag {
+  transition: none;
+}
 .sheet__grip {
   align-self: center;
   width: 40px;
@@ -2240,12 +2267,15 @@ body {
   margin-left: auto;
 }
 /* Versione semplice: nelle barre in alto non c'è posto per «Guida», resta il «?» (più grande). */
+[data-simple] .sheet .help-btn.has-word > svg,
 [data-simple] .topbar .help-btn.has-word > svg {
   display: block;
 }
+[data-simple] .sheet .help-btn.has-word .simple-only,
 [data-simple] .topbar .help-btn.has-word .simple-only {
   display: none;
 }
+[data-simple] .sheet .help-btn,
 [data-simple] .topbar .help-btn {
   width: 48px;
   height: 48px;

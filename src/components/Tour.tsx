@@ -76,14 +76,19 @@ export function Tour({ page, steps, onClose }: { page: string; steps: TourStep[]
     el?.scrollIntoView({ block: 'center' });
     measure();
     const raf = requestAnimationFrame(measure);
+    // Rimisuro anche dopo le animazioni (fogli e pannelli che entrano) e a ogni scorrimento.
+    const late = window.setTimeout(measure, 350);
     const onResize = () => {
       measure();
       setTick((t) => t + 1);
     };
     window.addEventListener('resize', onResize);
+    window.addEventListener('scroll', measure, true);
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(late);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', measure, true);
     };
   }, [page, step]);
 

@@ -157,7 +157,8 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - **Guida** (richiesta di Ester, 2026-12-06): la pagina si oscura e si illumina un elemento alla volta con un
   fumetto che spiega a cosa serve (Salta / Avanti / Ho capito). Parte **da sola la prima volta** che si apre
   ogni pagina (home, pesca in serata, schede, Le canzoni, Nuova/Modifica canzone, chiave, Profilo, dettaglio
-  serata); poi si rivede col bottone **«?»** in alto (in `TopBar` e nella home, via `HelpContext`). Nel
+  serata, e i fogli Inizia serata / Chiudi serata / Aggiungi una canzone); poi si rivede col bottone **«?»** in alto
+  (in `TopBar`, nella home e in alto a destra nei fogli, via `HelpContext`). Nel
   Profilo › Impostazioni › *Guida* si fa ripartire in tutte le pagine. Pagine già viste in `karaoke.tour.v1`
   (solo su questo telefono). Testi e passi in `src/lib/tour.ts`: ogni passo = selettore CSS dentro
   `[data-page="…"]` (attributo sul `<main>` di ogni schermata); i passi senza elemento si saltano.
@@ -216,6 +217,9 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
    Info della serata e "Aggiungi una canzone" restano fermi in alto: scorrono solo le canzoni. La **×** su una canzone cantata
    (stasera o nel registro) chiede "Toglierla dalla serata?" → *Togli*: sparisce dalla serata e stasera
    torna in pesca (ultima volta e gradimento della canzone restano come sono).
+- **Fogli dal basso** (Inizia/Chiudi serata, Aggiungi una canzone): si chiudono **trascinandoli verso il basso**
+  dal trattino o dal titolo (richiesta di Ester, 2026-12-06: il trattino ha senso solo se si può fare), oltre che
+  toccando fuori o con la freccia indietro.
 - **Freccia indietro di Android**: tutte le schermate (Pesca, Lista, Nuova/Modifica canzone, Chiave,
   Profilo, Dettaglio) e i fogli sono voci nella cronologia del browser (`pushState`, `Nav` in App.tsx),
   quindi "indietro" torna alla schermata prima invece di uscire. I pulsanti ← usano `history.back()`.
@@ -430,4 +434,5 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - 2026-12-06 — Home più bella (richiesta di Ester): minimal, illustrazione dei microfoni con spazio vuoto e
   due bottoni piccoli con disegno (Pesca, Le canzoni) al posto dei due riquadri grandi.
 - 2026-12-06 — Guida al primo uso di ogni pagina (pagina oscurata, un elemento alla volta), rivedibile col «?».
+- 2026-12-06 — Fogli chiudibili trascinandoli in basso; guida anche nei fogli.
 - 2026-12-06 — Mockup allineato all'app (home minimal, pesca in serata, impostazioni nel profilo); versione semplice: parole anche su +, ×, occhietto e stella; altezza dell'app misurata in JS (home tagliata sul Samsung).

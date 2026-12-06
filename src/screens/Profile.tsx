@@ -1,7 +1,8 @@
 // Profilo (entra da sinistra), dettaglio di una serata (entra da destra) e i fogli Inizia/Chiudi serata.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Chip, TopBar } from '../components/Chip';
 import { Icon } from '../components/Icon';
+import { HelpButton } from '../components/Tour';
 import { hm, joinNames, keyText, nightBadge, nightTitle, plural } from '../lib/format';
 import type { GroupInfo } from '../lib/group';
 import type { Theme } from '../lib/storage';
@@ -383,7 +384,7 @@ export function StartSheet(props: {
   }
   const now = Date.now();
   return (
-    <Sheet label="Inizia serata" onCancel={props.onCancel}>
+    <Sheet label="Inizia serata" page="start" onCancel={props.onCancel}>
       <div className="sheet__head">
         <h2 className="display display--sm">Inizia serata</h2>
         <p className="muted">
@@ -450,7 +451,7 @@ export function CloseSheet(props: { live: LiveNight; onClose: () => void; onCanc
   const n = props.live;
   const count = sungCount(n);
   return (
-    <Sheet label="Chiudi serata" onCancel={props.onCancel}>
+    <Sheet label="Chiudi serata" page="close" onCancel={props.onCancel}>
       <h2 className="display display--sm">Chiudi la serata?</h2>
       <div className="sheet__summary">
         <strong>{[n.locale || 'Serata karaoke', n.paese].filter(Boolean).join(' · ')}</strong>
@@ -500,7 +501,7 @@ export function AddSungSheet(props: {
   const picked = props.songs.find((s) => s.id === pick) ?? null;
   const toggle = (id: PersonId) => setWho(who.includes(id) ? who.filter((x) => x !== id) : [...who, id]);
   return (
-    <Sheet label="Aggiungi una canzone" onCancel={props.onCancel}>
+    <Sheet label="Aggiungi una canzone" page="addsung" onCancel={props.onCancel}>
       <div className="sheet__head">
         <h2 className="display display--sm">Aggiungi una canzone</h2>
         <p className="muted">Scelta senza pescarla: già cantata, oppure da cantare più tardi.</p>
@@ -573,12 +574,60 @@ export function AddSungSheet(props: {
   );
 }
 
-function Sheet({ label, onCancel, children }: { label: string; onCancel: () => void; children: React.ReactNode }) {
+/**
+ * Foglio che sale dal basso. Si chiude toccando fuori, con la freccia indietro o trascinandolo verso il
+ * basso dalla parte alta (il trattino e il titolo).
+ */
+function Sheet({
+  label,
+  page,
+  onCancel,
+  children,
+}: {
+  label: string;
+  /** Pagina per la guida (data-page). */
+  page: string;
+  onCancel: () => void;
+  children: React.ReactNode;
+}) {
+  const [dy, setDy] = useState(0);
+  const drag = useRef<{ y: number; t: number; id: number } | null>(null);
+  const end = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    const moved = e.clientY - d.y;
+    const fast = moved > 30 && moved / Math.max(1, e.timeStamp - d.t) > 0.5;
+    if (moved > 90 || fast) onCancel();
+    else setDy(0);
+  };
   return (
     <div className="sheet-layer">
       <button type="button" className="sheet-scrim" aria-label="Chiudi" onClick={onCancel} />
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={label}>
-        <span className="sheet__grip" aria-hidden="true" />
+      <div
+        className={`sheet${drag.current ? ' sheet--drag' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        data-page={page}
+        style={dy ? { transform: `translateY(${dy}px)` } : undefined}
+        onPointerDown={(e) => {
+          const t = e.target as HTMLElement;
+          if (!t.closest('.sheet__drag, .sheet__head, .sheet > h2') || t.closest('button, input')) return;
+          drag.current = { y: e.clientY, t: e.timeStamp, id: e.pointerId };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (d && d.id === e.pointerId) setDy(Math.max(0, e.clientY - d.y));
+        }}
+        onPointerUp={end}
+        onPointerCancel={end}
+      >
+        <span className="sheet__drag" aria-hidden="true">
+          <span className="sheet__grip" />
+        </span>
+        <HelpButton />
         {children}
       </div>
     </div>

@@ -3,11 +3,71 @@
 // visibile) e spiega a cosa serve. Senza `sel` il fumetto sta al centro. I passi il cui elemento non
 // c'è (es. nessuna canzone per dopo) vengono saltati.
 
-export type TourPage = 'home' | 'serata' | 'draw' | 'list' | 'song' | 'sync' | 'profile' | 'detail';
+export type TourPage =
+  | 'home' | 'serata' | 'draw' | 'list' | 'song' | 'sync' | 'profile' | 'detail' | 'start' | 'close' | 'addsung';
 
 export type TourStep = { sel?: string; title: string; text: string };
 
+/** Ultimo passo di ogni foglio che sale dal basso. */
+const sheetClose: TourStep = {
+  sel: '.sheet__drag',
+  title: 'Per chiudere il foglio',
+  text: 'Trascinatelo verso il basso da qui, oppure toccate fuori dal foglio.',
+};
+
 export const TOURS: Record<TourPage, TourStep[]> = {
+  start: [
+    {
+      sel: '.sheet__form .field',
+      title: 'Dove siete stasera',
+      text: 'Locale, paese e DJ: tutto facoltativo, servono per ricordare la serata nel registro.',
+    },
+    {
+      sel: '.chips--sugg',
+      title: 'Locali già visti',
+      text: 'Un tocco compila anche il paese e il DJ dell’ultima volta.',
+    },
+    {
+      sel: '.sheet__next',
+      title: 'Le canzoni scelte',
+      text: 'Quelle con la stella per la prossima serata finiscono tra quelle da scrivere quando passa il DJ.',
+    },
+    {
+      sel: 'button[type="submit"]',
+      title: 'Si comincia!',
+      text: 'La serata inizia anche sull’altro telefono e si va alla pesca.',
+    },
+    sheetClose,
+  ],
+  close: [
+    { sel: '.sheet__summary', title: 'La serata', text: 'Dove siete e quante canzoni avete cantato.' },
+    {
+      sel: '.btn-primary',
+      title: 'Chiudi e salva',
+      text: 'La serata finisce nel registro del profilo e le canzoni tornano tutte in pesca. Se ve ne dimenticate, si chiude da sola a mezzogiorno.',
+    },
+    { sel: '.btn-glass', title: 'Si canta ancora', text: 'Per tornare alla serata senza chiuderla.' },
+    sheetClose,
+  ],
+  addsung: [
+    {
+      sel: 'input[type="search"]',
+      title: 'Cerca la canzone',
+      text: 'Senza scrivere niente vedete quelle da scrivere quando passa il DJ.',
+    },
+    { sel: '.chips', title: 'Chi l’ha cantata?', text: 'Una o più persone.' },
+    {
+      sel: '.btn-primary',
+      title: 'Segna come cantata',
+      text: 'Come «La scrivo»: conta come cantata stasera e non esce più in pesca.',
+    },
+    {
+      sel: '.btn-glass',
+      title: 'Per dopo',
+      text: 'La volete cantare ma non l’avete ancora chiesta: da scrivere quando passa il DJ.',
+    },
+    sheetClose,
+  ],
   home: [
     {
       title: 'Benvenuti!',

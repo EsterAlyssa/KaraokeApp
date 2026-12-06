@@ -534,7 +534,7 @@ export default function App() {
   // ---- guida: parte da sola la prima volta in ogni pagina, poi dal bottone «?» ----
   const tourPage: TourPage | null =
     top === 'start' || top === 'close' || top === 'addsung'
-      ? null
+      ? top
       : top === 'detail'
         ? 'detail'
         : top === 'profile'
