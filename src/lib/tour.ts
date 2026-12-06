@@ -20,7 +20,7 @@ export const TOURS: Record<TourPage, TourStep[]> = {
     {
       sel: '.sheet__form .field',
       title: 'Dove siete stasera',
-      text: 'Locale, paese e DJ: tutto facoltativo, servono per ricordare la serata nel registro.',
+      text: 'Locale, paese e DJ: vanno scritti tutti e tre, servono per ricordare la serata nel registro.',
     },
     {
       sel: '.chips--sugg',

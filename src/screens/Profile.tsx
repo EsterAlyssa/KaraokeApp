@@ -398,6 +398,10 @@ export function StartSheet(props: {
   const [locale, setLocale] = useState('');
   const [paese, setPaese] = useState('');
   const [dj, setDj] = useState('');
+  /** Si è provato a iniziare: i campi vuoti diventano rossi (locale, paese e DJ sono obbligatori). */
+  const [tried, setTried] = useState(false);
+  const miss = { locale: !locale.trim(), paese: !paese.trim(), dj: !dj.trim() };
+  const err = (k: keyof typeof miss) => tried && miss[k];
   // Locali già visti, dal più recente, con paese e DJ dell'ultima volta.
   const sugg: PastNight[] = [];
   for (const n of props.history) {
@@ -417,13 +421,28 @@ export function StartSheet(props: {
         className="sheet__form"
         onSubmit={(e) => {
           e.preventDefault();
+          if (miss.locale || miss.paese || miss.dj) {
+            setTried(true);
+            const first = (['locale', 'paese', 'dj'] as const).find((k) => miss[k]);
+            e.currentTarget.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus();
+            return;
+          }
           props.onStart({ locale: locale.trim(), paese: paese.trim(), dj: dj.trim() });
         }}
       >
         <label className="field">
           Locale
-          <input type="text" value={locale} onChange={(e) => setLocale(e.target.value)} placeholder="es. Bar Centrale" autoComplete="off" />
+          <input
+            type="text"
+            name="locale"
+            value={locale}
+            onChange={(e) => setLocale(e.target.value)}
+            placeholder="es. Bar Centrale"
+            autoComplete="off"
+            aria-invalid={err('locale')}
+          />
         </label>
+        {err('locale') && <p className="error error--inline">Scrivi il locale</p>}
         {sugg.length > 0 && (
           <div className="chips chips--sugg">
             {sugg.map((n) => (
@@ -446,14 +465,32 @@ export function StartSheet(props: {
         <div className="grid2 grid2--tight">
           <label className="field">
             Paese
-            <input type="text" value={paese} onChange={(e) => setPaese(e.target.value)} placeholder="es. Salerno" autoComplete="off" />
+            <input
+              type="text"
+              name="paese"
+              value={paese}
+              onChange={(e) => setPaese(e.target.value)}
+              placeholder="es. Salerno"
+              autoComplete="off"
+              aria-invalid={err('paese')}
+            />
+            {err('paese') && <span className="error error--inline">Scrivi il paese</span>}
           </label>
           <label className="field">
             DJ
-            <input type="text" value={dj} onChange={(e) => setDj(e.target.value)} placeholder="es. Marco" autoComplete="off" />
+            <input
+              type="text"
+              name="dj"
+              value={dj}
+              onChange={(e) => setDj(e.target.value)}
+              placeholder="es. Marco"
+              autoComplete="off"
+              aria-invalid={err('dj')}
+            />
+            {err('dj') && <span className="error error--inline">Scrivi il DJ</span>}
           </label>
         </div>
-        <p className="muted small">Tutto facoltativo. Anche l'altro telefono vedrà la serata.</p>
+        <p className="muted small">Servono tutti e tre. Anche l'altro telefono vedrà la serata.</p>
         {props.nextCount > 0 && (
           <p className="body sheet__next">
             <Icon name="star" size={18} filled /> {plural(props.nextCount, 'canzone scelta', 'canzoni scelte')} per questa

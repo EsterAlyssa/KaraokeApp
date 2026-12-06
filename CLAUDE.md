@@ -207,7 +207,8 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
    di uno) e, se sono più persone, "Chi la canta anche da solo/a?" (nessuno = solo insieme), con una
    frase che spiega quando esce in pesca.
 6. **Chiave di famiglia** — dal Profilo (Impostazioni): chiave (con occhietto), gruppo e componenti, stato della sync.
-7. **Inizia serata** (foglio dal basso) — locale, paese, DJ, tutti facoltativi; i locali delle ultime serate
+7. **Inizia serata** (foglio dal basso) — locale, paese, DJ, **tutti e tre obbligatori** (decisione di Ester,
+   2026-12-06: se ne manca uno il campo diventa rosso e la serata non parte); i locali delle ultime serate
    come suggerimento (un tocco compila anche paese e DJ); dice quante canzoni erano state scelte per questa
    serata. **Chiudi serata** — riepilogo → *Chiudi e salva*.
 8. **Profilo** (entra da sinistra) — chi sono, **Impostazioni** (chiave di famiglia e stato della sync,
@@ -442,4 +443,5 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - 2026-12-06 — Guida al primo uso di ogni pagina (pagina oscurata, un elemento alla volta), rivedibile col «?».
 - 2026-12-06 — Fogli chiudibili trascinandoli in basso; guida anche nei fogli.
 - 2026-12-06 — Solo Ester elimina serate e toglie canzoni cantate; per gli altri niente ×.
+- 2026-12-06 — Inizia serata: locale, paese e DJ obbligatori.
 - 2026-12-06 — Mockup allineato all'app (home minimal, pesca in serata, impostazioni nel profilo); versione semplice: parole anche su +, ×, occhietto e stella; altezza dell'app misurata in JS (home tagliata sul Samsung).
