@@ -151,10 +151,12 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   Non aggiungere funzioni solo a una delle due versioni.
 
 ## Schermate (dal mockup)
-1. **Home** (riorganizzata il 2026-12-06) — tre parti: in alto il bottone del **Profilo** (iniziale di chi
-   sono, con il pallino della sync), poi due riquadri grandi: **Pesca** (con la serata in corso: locale,
-   cantate, per dopo) e **Le canzoni** (quante sono). Senza chiave: "Inserisci la chiave di famiglia" e
-   riquadri disattivati. **Swipe verso destra** sulla home → Profilo.
+1. **Home** (riorganizzata il 2026-12-06, **minimal e pulita**) — in alto il bottone del **Profilo** (iniziale
+   di chi sono, con il pallino della sync); al centro, con tanto spazio vuoto, il disegno dei due microfoni a
+   dado dell'icona (colori del tema, `--art-*` in `app.css`), il titolo e una pastiglia con la serata in corso
+   (locale · cantate) o le canzoni scelte per la prossima serata; in basso **due bottoni affiancati con un
+   disegno**: **Pesca** (due dadi) e **Le canzoni** (pila di schede). Niente riquadri giganti. Senza chiave:
+   "Inserisci la chiave di famiglia" e bottoni disattivati. **Swipe verso destra** sulla home → Profilo.
    **Si pesca solo in serata**: *Pesca* senza serata in corso apre il foglio **Inizia serata**; dopo "Si
    comincia!" si arriva alla pesca della serata (indietro → home).
 2. **Pesca in serata** (`Night.tsx`) — fascia della serata (tocco → "Stasera"), "Chi canta?" (un bollino per
@@ -407,3 +409,5 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   pesca della serata. *La canto* → **La scrivo** (adesso sul foglio), *Dopo* = quando passa il DJ, *Cantata* →
   *Scritta*. Stella in *Le canzoni* anche senza serata: "per la prossima serata" (`next`).
   Tonalità senza "più alta/più bassa" (non serve).
+- 2026-12-06 — Home più bella (richiesta di Ester): minimal, illustrazione dei microfoni con spazio vuoto e
+  due bottoni piccoli con disegno (Pesca, Le canzoni) al posto dei due riquadri grandi.

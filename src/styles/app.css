@@ -1740,78 +1740,116 @@ body {
   display: none; /* troppo stretti per la spunta: la scelta si vede dal colore pieno */
 }
 
-/* ---------- home in due parti (2026-12-06): Pesca e Le canzoni, più il profilo ---------- */
+/* ---------- home minimal (2026-12-06): profilo, illustrazione con spazio vuoto, due bottoni ---------- */
+:root {
+  /* Colori dei disegni (i microfoni a dado dell'icona) */
+  --art-a: #9df0f8;
+  --art-a2: #80d4db;
+  --art-ad: #00696f;
+  --art-b: #d7e3ff;
+  --art-b2: #b7c7ea;
+  --art-bd: #4f5f7d;
+}
+[data-theme='night'] {
+  --art-a: #2b6d72;
+  --art-a2: #1f5458;
+  --art-ad: #b4f4f9;
+  --art-b: #3c4c69;
+  --art-b2: #2f3d57;
+  --art-bd: #d7e3ff;
+}
 .me-btn {
   position: relative;
 }
-.tiles {
+.home--main .home__head {
+  justify-content: space-between;
+}
+.hero {
   flex: 1;
   min-height: 0;
-  display: grid;
-  grid-template-rows: 1fr 1fr;
-  gap: clamp(12px, calc(2.2 * var(--vh)), 20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
 }
-.tile {
-  position: relative;
-  min-height: 0;
-  border-radius: 32px;
+.hero__art {
+  width: clamp(120px, calc(26 * var(--vh)), 210px);
+  height: auto;
+  margin-bottom: clamp(8px, calc(2 * var(--vh)), 20px);
+}
+.hero .eyebrow {
+  letter-spacing: 3px;
+}
+.hero__title {
+  margin: 0;
+  font-size: clamp(30px, 9vw, 40px);
+}
+.hero__status {
+  margin: 10px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hero__status svg {
+  flex: none;
+}
+.hero__status--live {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.hero__key {
+  margin-top: 14px;
+  padding: 0 20px;
+}
+.home-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.home-btn {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: flex-end;
-  gap: clamp(10px, calc(1.8 * var(--vh)), 18px);
-  padding: clamp(18px, calc(3 * var(--vh)), 28px) 24px;
-  text-align: left;
+  gap: 2px;
+  padding: 16px 16px 18px;
+  border-radius: 26px;
+  border: 1px solid var(--line);
+  background: var(--card);
   color: var(--ink);
-  border: 1px solid var(--glass-border);
-  background: var(--glass-strong);
-  box-shadow: var(--soft);
+  text-align: left;
 }
-.tile--draw {
-  border: none;
-  background: linear-gradient(160deg, var(--primary-hi), var(--primary));
-  color: var(--on-primary);
-  box-shadow: var(--shadow);
+.home-btn--draw {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--line));
 }
-.tile:disabled {
-  opacity: 0.5;
+.home-btn:disabled {
+  opacity: 0.45;
 }
-.tile__icon {
-  width: clamp(56px, calc(9 * var(--vh)), 72px);
-  height: clamp(56px, calc(9 * var(--vh)), 72px);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface);
-  color: var(--primary);
+.home-btn__art {
+  width: 84px;
+  height: 56px;
+  margin: 0 0 clamp(6px, calc(1.6 * var(--vh)), 14px) -6px;
 }
-.tile--draw .tile__icon {
-  background: color-mix(in srgb, var(--on-primary) 20%, transparent);
-  color: var(--on-primary);
-}
-.tile__text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.tile__title {
+.home-btn__title {
   font-family: var(--serif);
   font-weight: 600;
-  font-size: clamp(30px, calc(5 * var(--vh)), 40px);
-  line-height: 1.1;
+  font-size: 23px;
+  white-space: nowrap;
 }
-.tile__sub {
-  font-size: 17px;
-  line-height: 1.35;
-}
-.tile--list .tile__sub {
+.home-btn__sub {
+  font-size: 15px;
   color: var(--muted);
-}
-.tile__pill {
-  position: absolute;
-  top: 18px;
-  right: 18px;
 }
 
 /* Pesca in serata: la fascia della serata porta a "Stasera"; sotto, i filtri come prima in home. */
@@ -1998,14 +2036,15 @@ body {
 [data-simple] .display em {
   font-style: normal;
 }
-[data-simple] .tile {
-  border-width: 2px;
+[data-simple] .home-btn {
+  border: 2px solid var(--line-strong);
 }
-[data-simple] .tile__sub {
-  font-size: 19px;
+[data-simple] .home-btn__title {
+  font-size: clamp(21px, 6.4vw, 25px);
 }
-[data-simple] .tile__title {
-  font-size: clamp(32px, calc(5.4 * var(--vh)), 42px);
+[data-simple] .home-btn__sub,
+[data-simple] .hero__status {
+  font-size: 17px;
 }
 [data-simple] .singer__name,
 [data-simple] .toggle-row__title,
