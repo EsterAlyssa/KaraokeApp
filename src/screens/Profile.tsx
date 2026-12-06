@@ -217,9 +217,12 @@ export function NightDetail(props: {
   later?: Song[];
   onSungLater?: (id: string) => void;
   onUnlater?: (id: string) => void;
+  /** Elimina la serata dal registro (solo serate chiuse, solo per Ester). */
+  onDelete?: () => void;
 }) {
   const { night: n, members } = props;
   const [asking, setAsking] = useState<string | null>(null);
+  const [askDelete, setAskDelete] = useState(false);
   const songs = sungList(n);
   const who = singersOf(n, members);
   const past = n as PastNight;
@@ -269,6 +272,23 @@ export function NightDetail(props: {
             Aggiungi una canzone
           </button>
         )}
+        {props.onDelete &&
+          (askDelete ? (
+            <div className="delete-ask" role="group" aria-label="Eliminare la serata?">
+              <span className="body">Eliminarla dal registro, per tutti?</span>
+              <button type="button" className="sung__btn" onClick={() => setAskDelete(false)}>
+                No
+              </button>
+              <button type="button" className="sung__btn sung__btn--danger" onClick={props.onDelete}>
+                Elimina
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="btn-glass btn-glass--sm btn-danger" onClick={() => setAskDelete(true)}>
+              <Icon name="close" size={22} />
+              Elimina la serata
+            </button>
+          ))}
       </div>
       <div className="scroll profile profile--list">
         {props.later && props.later.length > 0 && (
@@ -306,7 +326,9 @@ export function NightDetail(props: {
 
         <section className="stack stack--tight">
           <h3 className="h3">{plural(songs.length, 'canzone cantata', 'canzoni cantate')}</h3>
-          {songs.length === 0 && <p className="muted body">Ancora nessuna canzone: pescate la prima!</p>}
+          {songs.length === 0 && (
+            <p className="muted body">{props.live ? 'Ancora nessuna canzone: pescate la prima!' : 'Nessuna canzone cantata.'}</p>
+          )}
           <ol className="sung">
             {songs.map((e, i) => {
               const k = `${e.id}:${e.at}`;

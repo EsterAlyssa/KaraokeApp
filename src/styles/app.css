@@ -2311,3 +2311,18 @@ body {
 [data-simple] .topbar:has(> .chip, > .pill) > .pill {
   margin-left: auto;
 }
+
+/* Eliminare una serata dal registro (solo Ester) */
+.btn-danger {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+}
+.delete-ask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.delete-ask .body {
+  flex: 1 1 160px;
+}

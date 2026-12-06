@@ -6,7 +6,8 @@ import {
   addSung,
   removeSung,
   closeLive,
-  historyOf,
+  pastNights,
+  removeNight,
   laterIds,
   markSeen,
   mergeNight,
@@ -60,6 +61,9 @@ import { SongList, type ListView } from './screens/SongList';
 import { AddSong } from './screens/AddSong';
 import { SyncSettings } from './screens/SyncSettings';
 import { AddSungSheet, CloseSheet, NightDetail, Profile, StartSheet } from './screens/Profile';
+
+/** Id del componente che può eliminare serate e canzoni cantate. */
+const ADMIN_ID = 'ester';
 
 type Screen = 'home' | 'serata' | 'draw' | 'list' | 'add' | 'edit' | 'sync';
 
@@ -530,6 +534,8 @@ export default function App() {
 
   const current = songs.find((s) => s.id === cur) ?? null;
   const editing = songs.find((s) => s.id === editId) ?? null;
+  /** Chi può togliere canzoni cantate ed eliminare serate: solo Ester (scelta in «Chi sei?» del Profilo). */
+  const isAdmin = me === ADMIN_ID;
 
   // ---- guida: parte da sola la prima volta in ogni pagina, poi dal bottone «?» ----
   const tourPage: TourPage | null =
@@ -731,7 +737,7 @@ export default function App() {
             me={me}
             onMe={setMe}
             live={night.live ?? null}
-            history={historyOf(night)}
+            history={pastNights(night)}
             onOpen={openDetail}
             onBack={popOv}
             theme={theme}
@@ -748,7 +754,7 @@ export default function App() {
       {ov.includes('detail') &&
         (() => {
           const live = night.live && night.live.id === detailId ? night.live : null;
-          const n = live ?? historyOf(night).find((x) => x.id === detailId);
+          const n = live ?? pastNights(night).find((x) => x.id === detailId);
           if (!n) return null;
           return (
             <div className="panel panel--right panel--in-right">
@@ -766,16 +772,30 @@ export default function App() {
                   setNight((x) => setLater(x, id, false, x.draws));
                   showToast('Tolta da quelle per dopo');
                 }}
-                onRemove={(key) => {
-                  setNight((x) => removeSung(x, n.id, key));
-                  showToast('Tolta dalla serata');
-                }}
+                // Togliere canzoni cantate ed eliminare serate: solo Ester (decisione di Ester, 2026-12-06).
+                onRemove={
+                  isAdmin
+                    ? (key) => {
+                        setNight((x) => removeSung(x, n.id, key));
+                        showToast('Tolta dalla serata');
+                      }
+                    : undefined
+                }
+                onDelete={
+                  isAdmin && !live
+                    ? () => {
+                        setNight((x) => removeNight(x, n.id));
+                        popOv();
+                        showToast('Serata eliminata');
+                      }
+                    : undefined
+                }
               />
             </div>
           );
         })()}
 
-      {top === 'start' && <StartSheet history={historyOf(night)} nextCount={nextIds(night).length} onStart={startNightWith} onCancel={popOv} />}
+      {top === 'start' && <StartSheet history={pastNights(night)} nextCount={nextIds(night).length} onStart={startNightWith} onCancel={popOv} />}
       {top === 'addsung' && night.live && (
         <AddSungSheet
           songs={songs}

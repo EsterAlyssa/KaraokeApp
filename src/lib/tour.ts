@@ -245,5 +245,10 @@ export const TOURS: Record<TourPage, TourStep[]> = {
       title: 'Togli',
       text: 'Per togliere una canzone segnata per sbaglio.',
     },
+    {
+      sel: '.btn-danger',
+      title: 'Elimina la serata',
+      text: 'Toglie la serata dal registro su tutti i telefoni.',
+    },
   ],
 };

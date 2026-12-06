@@ -42,6 +42,11 @@ export interface PastNight extends NightInfo {
   closedAt: number;
   /** true = chiusa da sola a mezzogiorno (nessuno ha premuto "Chiudi serata"). */
   auto?: boolean;
+  /**
+   * Serata eliminata dal registro (ms): resta nel file come "lapide", così la sync non la fa ricomparire.
+   * Non si mostra da nessuna parte (pastNights la salta).
+   */
+  removed?: number;
 }
 
 export interface NightState {
@@ -110,6 +115,14 @@ export const restartNight = (n: NightState, now = Date.now()): NightState => ({ 
 
 /** Il registro con la serata in corso esclusa. */
 export const historyOf = (n: NightState) => n.history ?? [];
+/** Il registro da mostrare: senza le serate eliminate. */
+export const pastNights = (n: NightState) => historyOf(n).filter((p) => !p.removed);
+
+/** Elimina una serata dal registro (resta come lapide: vedi PastNight.removed). */
+export const removeNight = (n: NightState, nightId: string, now = Date.now()): NightState => ({
+  ...n,
+  history: historyOf(n).map((p) => (p.id === nightId ? { ...p, removed: now } : p)),
+});
 
 export const newId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -242,13 +255,19 @@ export function mergeHistory(a: PastNight[], b: PastNight[]): PastNight[] {
     }
     // Chiusa a mano vince su chiusa da sola; poi la chiusura più recente.
     const closer = !!cur.auto !== !!p.auto ? (cur.auto ? p : cur) : p.closedAt > cur.closedAt ? p : cur;
-    byId.set(p.id, { ...mergeInfo(cur, p), closedAt: closer.closedAt, ...(closer.auto ? { auto: true } : { auto: undefined }) });
+    // Eliminata su un telefono = eliminata per tutti.
+    const removed = Math.max(cur.removed ?? 0, p.removed ?? 0) || undefined;
+    byId.set(p.id, {
+      ...mergeInfo(cur, p),
+      closedAt: closer.closedAt,
+      ...(closer.auto ? { auto: true } : { auto: undefined }),
+      ...(removed ? { removed } : { removed: undefined }),
+    });
   }
   return [...byId.values()]
     .map((p) => {
-      if (p.auto) return p;
-      const { auto: _auto, ...rest } = p;
-      return rest;
+      const { auto, removed, ...rest } = p;
+      return { ...rest, ...(auto ? { auto } : {}), ...(removed ? { removed } : {}) };
     })
     .sort((x, y) => y.startedAt - x.startedAt);
 }
@@ -329,7 +348,7 @@ export const nightSignature = (n: NightState) =>
     n.serataAt,
     Object.entries(n.seen).sort(),
     liveSig(n.live),
-    historyOf(n).map((p) => [p.id, p.closedAt, !!p.auto, p.infoAt, sungSig(p)]),
+    historyOf(n).map((p) => [p.id, p.closedAt, !!p.auto, p.infoAt, sungSig(p), p.removed ?? 0]),
     Object.entries(n.next ?? {}).map(([k, m]) => `${k}${m.at}${m.on}`).sort(),
   ]);
 

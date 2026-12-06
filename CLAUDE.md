@@ -127,6 +127,8 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
     tutte in `live.later` (per dopo) e le spegne in `next`. Facoltativo come `live`/`history`.
   - `live` = **serata al locale in corso** (`Inizia serata`): `{ id, startedAt, locale, paese, dj, infoAt,
     sung: {"<idCanzone>:<ms>": {id, at, who, title, artist, key}}, later: {idCanzone: {at, on, draw}} }`.
+    Anche una serata del registro può avere `removed: ms` (**eliminata**, lapide come sopra: `pastNights` la salta,
+    l'unione tiene la più recente, eliminata su un telefono = eliminata per tutti).
     `sung` può avere `removed: ms` (canzone tolta perché segnata per sbaglio): resta nel file perché la
     sync non la faccia ricomparire; `sungList`/`sungCount` la saltano.
     `history` = **registro** delle serate chiuse (stessa forma senza `later`, più `closedAt` e `auto`).
@@ -143,6 +145,10 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
     (codice nuovo) non li perde mai. Il vecchio formato (`seen` come elenco) viene convertito all'apertura.
   - La canzone mostrata sulla card non è condivisa: ogni telefono pesca la sua.
 - **Chi sono io** (`karaoke.me.v1`): scelto nel Profilo toccando il proprio nome; solo su questo telefono.
+- **Solo Ester** (decisione di Ester, 2026-12-06; `ADMIN_ID = 'ester'` in App.tsx, cioè chi ha scelto «Ester»
+  in «Chi sei?»): può **eliminare una serata** del registro (bottone *Elimina la serata* nel dettaglio di una
+  serata chiusa, con conferma) e **togliere canzoni cantate** (la × nel dettaglio serata). Gli altri non vedono
+  né la × sulle cantate né *Elimina*. La × su «Per dopo» resta per tutti (non sono cantate).
 - **Tema:** giorno/notte; al primo avvio segue il tema del telefono, poi ricorda la scelta. Si cambia dal Profilo.
 - **Versione semplice** (`karaoke.simple.v1`, solo su questo telefono, interruttore nel Profilo): **stesse
   schermate e stesse funzioni, cambia solo la grafica** (decisione di Ester, 2026-12-06): `data-simple` su
@@ -435,4 +441,5 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   due bottoni piccoli con disegno (Pesca, Le canzoni) al posto dei due riquadri grandi.
 - 2026-12-06 — Guida al primo uso di ogni pagina (pagina oscurata, un elemento alla volta), rivedibile col «?».
 - 2026-12-06 — Fogli chiudibili trascinandoli in basso; guida anche nei fogli.
+- 2026-12-06 — Solo Ester elimina serate e toglie canzoni cantate; per gli altri niente ×.
 - 2026-12-06 — Mockup allineato all'app (home minimal, pesca in serata, impostazioni nel profilo); versione semplice: parole anche su +, ×, occhietto e stella; altezza dell'app misurata in JS (home tagliata sul Samsung).
