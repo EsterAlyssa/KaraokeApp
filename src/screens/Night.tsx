@@ -81,7 +81,7 @@ export function NightScreen(props: {
     .join(' · ');
 
   return (
-    <main className="screen screen--bar night-screen">
+    <main className="screen screen--bar night-screen" data-page="serata">
       <TopBar
         title="Pesca"
         onBack={props.onBack}

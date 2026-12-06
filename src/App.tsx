@@ -29,12 +29,14 @@ import {
   loadSongs,
   loadSimple,
   loadTheme,
+  loadTourSeen,
   saveMe,
   saveSimple,
   saveNight,
   saveOnlyOriginal,
   saveSongs,
   saveTheme,
+  saveTourSeen,
   type Theme,
 } from './lib/storage';
 import {
@@ -48,6 +50,9 @@ import {
 } from './lib/sync';
 import { normalizeSong } from './lib/people';
 import { PEOPLE, setMembers, type Member, type MoodId, type PersonId, type Song } from './lib/types';
+import { HelpContext, Tour, availableSteps } from './components/Tour';
+import { TOURS, type TourPage } from './lib/tour';
+import type { TourStep } from './lib/tour';
 import { Home } from './screens/Home';
 import { NightScreen } from './screens/Night';
 import { Draw, type DrawPhase } from './screens/Draw';
@@ -526,7 +531,60 @@ export default function App() {
   const current = songs.find((s) => s.id === cur) ?? null;
   const editing = songs.find((s) => s.id === editId) ?? null;
 
+  // ---- guida: parte da sola la prima volta in ogni pagina, poi dal bottone «?» ----
+  const tourPage: TourPage | null =
+    top === 'start' || top === 'close' || top === 'addsung'
+      ? null
+      : top === 'detail'
+        ? 'detail'
+        : top === 'profile'
+          ? 'profile'
+          : screen === 'home'
+            ? 'home'
+            : screen === 'serata'
+              ? night.live
+                ? 'serata'
+                : null
+              : screen === 'draw'
+                ? phase === 'card' && current
+                  ? 'draw'
+                  : null
+                : screen === 'list'
+                  ? 'list'
+                  : screen === 'add' || screen === 'edit'
+                    ? 'song'
+                    : screen === 'sync'
+                      ? 'sync'
+                      : null;
+  const [tour, setTour] = useState<{ page: TourPage; steps: TourStep[] } | null>(null);
+  const [tourSeen, setTourSeen] = useState<string[]>(loadTourSeen);
+  const startTour = useCallback((page: TourPage) => {
+    const steps = availableSteps(page, TOURS[page]);
+    if (!steps.length) return false;
+    setTour({ page, steps });
+    return true;
+  }, []);
+  useEffect(() => {
+    setTour((t) => (t && t.page === tourPage ? t : null));
+    if (!tourPage || tourSeen.includes(tourPage)) return;
+    // Aspetto che la pagina sia entrata (i pannelli scorrono dentro).
+    const t = window.setTimeout(() => {
+      if (startTour(tourPage)) {
+        const seen = [...tourSeen, tourPage];
+        setTourSeen(seen);
+        saveTourSeen(seen);
+      }
+    }, 550);
+    return () => window.clearTimeout(t);
+  }, [tourPage, tourSeen, startTour]);
+  const resetTour = () => {
+    setTourSeen([]);
+    saveTourSeen([]);
+    showToast('La guida ripartirà in ogni pagina');
+  };
+
   return (
+    <HelpContext.Provider value={tourPage ? () => startTour(tourPage) : null}>
     <div className="app">
       <div className="blob blob--1" aria-hidden="true" />
       <div className="blob blob--2" aria-hidden="true" />
@@ -682,6 +740,7 @@ export default function App() {
             onSync={() => go('sync')}
             simple={simple}
             onSimple={setSimple}
+            onResetTour={resetTour}
           />
         </div>
       )}
@@ -735,6 +794,8 @@ export default function App() {
           {toast}
         </div>
       )}
+      {tour && <Tour key={tour.page} page={tour.page} steps={tour.steps} onClose={() => setTour(null)} />}
     </div>
+    </HelpContext.Provider>
   );
 }

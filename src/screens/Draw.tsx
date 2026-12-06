@@ -55,7 +55,7 @@ export function Draw(props: {
   };
 
   return (
-    <main className="screen screen--bar">
+    <main className="screen screen--bar" data-page="draw">
       <TopBar
         title="Pesca"
         onBack={props.onHome}

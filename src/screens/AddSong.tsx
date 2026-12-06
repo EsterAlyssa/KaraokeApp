@@ -67,7 +67,7 @@ export function AddSong({
   };
 
   return (
-    <main className="screen screen--bar">
+    <main className="screen screen--bar" data-page="song">
       <TopBar title={editing ? 'Modifica canzone' : 'Nuova canzone'} onBack={onBack} />
       <form className="form" onSubmit={save} noValidate>
         <label className="field">

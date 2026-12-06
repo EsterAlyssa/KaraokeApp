@@ -2,6 +2,7 @@
 // al centro l'illustrazione dei due microfoni e tanto spazio vuoto, in basso due bottoni con disegno:
 // Pesca e Le canzoni.
 import { Icon } from '../components/Icon';
+import { HelpButton } from '../components/Tour';
 import { plural } from '../lib/format';
 import { sungCount, type LiveNight } from '../lib/night';
 import { statusText, type SyncStatus } from '../lib/sync';
@@ -36,7 +37,7 @@ export function Home(props: {
       : '';
 
   return (
-    <main className="screen home home--main" {...props.swipe}>
+    <main className="screen home home--main" data-page="home" {...props.swipe}>
       <div className="home__head">
         <button
           type="button"
@@ -50,6 +51,7 @@ export function Home(props: {
         <button type="button" className="simple-only text-btn" onClick={props.onProfile}>
           Profilo
         </button>
+        <HelpButton />
       </div>
 
       <div className="hero">

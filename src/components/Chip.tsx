@@ -1,4 +1,5 @@
 import { Icon } from './Icon';
+import { HelpButton } from './Tour';
 
 export function Chip({
   selected,
@@ -40,6 +41,7 @@ export function TopBar({
       </button>
       <h2 className="topbar__title">{title}</h2>
       {action}
+      <HelpButton />
     </header>
   );
 }

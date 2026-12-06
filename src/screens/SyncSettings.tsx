@@ -32,7 +32,7 @@ export function SyncSettings({
     : null;
 
   return (
-    <main className="screen screen--bar">
+    <main className="screen screen--bar" data-page="sync">
       <TopBar title="Chiave di famiglia" onBack={onBack} />
       <form
         className="form"

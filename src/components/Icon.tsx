@@ -2,7 +2,7 @@
 type Name =
   | 'sun' | 'moon' | 'check' | 'note' | 'group' | 'dice' | 'list' | 'plus' | 'minus'
   | 'back' | 'close' | 'clock' | 'search' | 'filter' | 'cloud' | 'eye' | 'eyeOff'
-  | 'mic' | 'star' | 'pin' | 'headphones' | 'calendar' | 'user' | 'chevron';
+  | 'mic' | 'star' | 'pin' | 'headphones' | 'calendar' | 'user' | 'chevron' | 'help';
 
 const paths: Record<Name, React.ReactNode> = {
   sun: (<><circle cx="12" cy="12" r="4" /><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4" /></>),
@@ -28,6 +28,7 @@ const paths: Record<Name, React.ReactNode> = {
   calendar: (<><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></>),
   user: (<><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5" /></>),
   chevron: <path d="M9 5l7 7-7 7" />,
+  help: (<><path d="M8.8 8.6a3.3 3.3 0 0 1 6.4 1.1c0 2.3-3.2 2.8-3.2 5" /><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none" /></>),
   cloud: <path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.3 4.6 4.6 0 0 0 7 18.5z" />,
 };
 

@@ -55,7 +55,7 @@ src/lib/                types, group (gruppo di famiglia), people (chi canta: re
                         sync (chiamate a /api/sync)
 src/screens/            Home (Pesca + Le canzoni), Night (pesca in serata: filtri), Draw (schede), SongList, AddSong, SyncSettings,
                         Profile (profilo, dettaglio serata, fogli Inizia/Chiudi serata)
-src/components/         Icon, Chip, TopBar
+src/components/         Icon, Chip, TopBar, Tour (guida)
 src/styles/             theme.css (GENERATO, non toccare) + app.css
 ```
 
@@ -151,6 +151,18 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   I bottoni con solo un simbolo mostrano una parola (classe `.has-word`: + → *Aggiungi*, × → *Togli*, occhietto →
   *Mostra*/*Nascondi*; la stella della lista ha sotto *Scegli*/*Scelta*). Ogni bottone nuovo con solo un'icona va trattato così.
   Non aggiungere funzioni solo a una delle due versioni.
+  Nelle barre in alto della versione semplice il bottone della guida resta «?» (non c'è posto per «Guida»;
+  in home invece c'è scritto «Guida»); se la barra ha anche un bottone (Chiudi serata, Serata: sì, In corso)
+  il titolo va sulla riga sotto.
+- **Guida** (richiesta di Ester, 2026-12-06): la pagina si oscura e si illumina un elemento alla volta con un
+  fumetto che spiega a cosa serve (Salta / Avanti / Ho capito). Parte **da sola la prima volta** che si apre
+  ogni pagina (home, pesca in serata, schede, Le canzoni, Nuova/Modifica canzone, chiave, Profilo, dettaglio
+  serata); poi si rivede col bottone **«?»** in alto (in `TopBar` e nella home, via `HelpContext`). Nel
+  Profilo › Impostazioni › *Guida* si fa ripartire in tutte le pagine. Pagine già viste in `karaoke.tour.v1`
+  (solo su questo telefono). Testi e passi in `src/lib/tour.ts`: ogni passo = selettore CSS dentro
+  `[data-page="…"]` (attributo sul `<main>` di ogni schermata); i passi senza elemento si saltano.
+  **Se si aggiunge o cambia un bottone importante, aggiornare i passi della guida.** Lo scuro è un SVG con il
+  buco (non `box-shadow` enorme).
 
 ## Schermate (dal mockup)
 1. **Home** (riorganizzata il 2026-12-06, **minimal e pulita**) — in alto il bottone del **Profilo** (iniziale
@@ -416,4 +428,5 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   Tonalità senza "più alta/più bassa" (non serve).
 - 2026-12-06 — Home più bella (richiesta di Ester): minimal, illustrazione dei microfoni con spazio vuoto e
   due bottoni piccoli con disegno (Pesca, Le canzoni) al posto dei due riquadri grandi.
+- 2026-12-06 — Guida al primo uso di ogni pagina (pagina oscurata, un elemento alla volta), rivedibile col «?».
 - 2026-12-06 — Mockup allineato all'app (home minimal, pesca in serata, impostazioni nel profilo); versione semplice: parole anche su +, ×, occhietto e stella; altezza dell'app misurata in JS (home tagliata sul Samsung).

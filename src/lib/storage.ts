@@ -164,3 +164,11 @@ export const saveMe = (id: string | null) => write(ME_KEY, id);
 const SIMPLE_KEY = 'karaoke.simple.v1';
 export const loadSimple = () => read<boolean>(SIMPLE_KEY) === true;
 export const saveSimple = (v: boolean) => write(SIMPLE_KEY, v);
+
+/** Pagine di cui si è già vista la guida (parte da sola solo la prima volta). Solo su questo telefono. */
+const TOUR_KEY = 'karaoke.tour.v1';
+export const loadTourSeen = (): string[] => {
+  const v = read<string[]>(TOUR_KEY);
+  return Array.isArray(v) ? v : [];
+};
+export const saveTourSeen = (v: string[]) => write(TOUR_KEY, v);

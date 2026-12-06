@@ -105,7 +105,7 @@ export function SongList({
         : `Le canzoni con ${chosen.slice(0, -1).join(', ')} e ${chosen[chosen.length - 1]} insieme`;
 
   return (
-    <main className="screen screen--bar">
+    <main className="screen screen--bar" data-page="list">
       <TopBar
         title="Le canzoni"
         onBack={onBack}

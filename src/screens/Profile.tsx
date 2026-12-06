@@ -37,6 +37,8 @@ export function Profile(props: {
   /** Versione semplice: stesse funzioni, grafica più grande e con parole al posto delle icone. */
   simple: boolean;
   onSimple: (v: boolean) => void;
+  /** Fa ripartire la guida in tutte le pagine (come la prima volta). */
+  onResetTour: () => void;
 }) {
   const { members, me, history, live } = props;
   const meMember = members.find((m) => m.id === me) ?? null;
@@ -51,7 +53,7 @@ export function Profile(props: {
   const fav = [...byLocale.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '—';
 
   return (
-    <main className="screen screen--bar">
+    <main className="screen screen--bar" data-page="profile">
       <TopBar title="Profilo" onBack={props.onBack} />
       <div className="scroll profile">
         <div className="profile__me">
@@ -104,6 +106,16 @@ export function Profile(props: {
                 <span className="switch__knob" />
               </span>
             </button>
+            <button type="button" className="setting" onClick={props.onResetTour}>
+              <span className="setting__icon">
+                <Icon name="help" size={22} stroke={1.9} />
+              </span>
+              <span className="setting__text">
+                <span className="setting__title">Guida</span>
+                <span className="muted small">Fatela ripartire in ogni pagina</span>
+              </span>
+              <Icon name="chevron" size={20} />
+            </button>
           </div>
         </section>
 
@@ -151,7 +163,7 @@ export function Profile(props: {
           </div>
         </section>
 
-        <section className="stack stack--tight">
+        <section className="stack stack--tight profile__nights">
           <h3 className="h3">Le serate</h3>
           {all.length === 0 && (
             <p className="muted body">Ancora nessuna serata nel registro. La prima si inizia dalla home, con «Pesca».</p>
@@ -216,7 +228,7 @@ export function NightDetail(props: {
       ? `Dalle ${hm(n.startedAt)} · chiusa da sola`
       : `Dalle ${hm(n.startedAt)} alle ${hm(past.closedAt)}`;
   return (
-    <main className="screen screen--bar">
+    <main className="screen screen--bar" data-page="detail">
       <TopBar
         title={props.live ? 'Stasera' : nightTitle(n.startedAt)}
         onBack={props.onBack}
