@@ -30,7 +30,7 @@ di chi canta, dell'atmosfera e di cosa si è cantato di recente.
 ## Dove stanno le cose
 | Cosa | Dove |
 |---|---|
-| Mockup interattivo (canvas Design) | https://claude.ai/artifact/MRqQUyhtPGPqzRv4C3xhd5 — artboard `Main.dc.html` (tema giorno) e `Notte.dc.html` (tema notte), 390×844; seconda fila "Modalità serata e profilo" (`Serata*.dc.html`, colori Material veri; allineata al codice il 2026-12-05: Stasera con Per dopo, Aggiungi una canzone, Le canzoni con la stella); terza fila "Versione semplice" (`Semplice*.dc.html`): proposta di interfaccia per chi è abituato alla lista, non ancora nell'app |
+| Mockup interattivo (canvas Design) | https://claude.ai/artifact/MRqQUyhtPGPqzRv4C3xhd5 — prima fila `Main.dc.html`/`Notte.dc.html` (prima versione, 390×844); seconda fila "L'app com'è oggi" (`Serata*.dc.html`, colori Material veri; **allineata al codice il 2026-12-06**: home minimal, pesca solo in serata con i filtri, La scrivo/Dopo, profilo con impostazioni e versione semplice, stella per la prossima serata); terza fila `Semplice*.dc.html` = prima idea di versione semplice, superata |
 | Tema colori Material (export Material Theme Builder, seed `#A8EBF1`) | `design/material-theme.json` |
 | Token colore per Penpot (palette tonali + schemi) | `design/penpot-tokens.json` |
 | Canzoni originali (fonte dell'import) | Notion › Karaoke › *Con mamma*, *Mie*, *Solo mamma*, *Di gruppo*, *Vale* + liste vecchie incollate da Ester (duetti con la mamma, solo sue, "Mamma", "Papà"): tutto in `scripts/notion-import.mjs`. |
@@ -416,3 +416,4 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   Tonalità senza "più alta/più bassa" (non serve).
 - 2026-12-06 — Home più bella (richiesta di Ester): minimal, illustrazione dei microfoni con spazio vuoto e
   due bottoni piccoli con disegno (Pesca, Le canzoni) al posto dei due riquadri grandi.
+- 2026-12-06 — Mockup allineato all'app (home minimal, pesca in serata, impostazioni nel profilo); versione semplice: parole anche su +, ×, occhietto e stella; altezza dell'app misurata in JS (home tagliata sul Samsung).
