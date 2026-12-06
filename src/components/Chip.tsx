@@ -32,8 +32,11 @@ export function TopBar({
 }) {
   return (
     <header className="topbar">
-      <button type="button" className="round glass" aria-label={backLabel} onClick={onBack}>
+      <button type="button" className="round glass topbar__back" aria-label={backLabel} onClick={onBack}>
         <Icon name="back" size={22} />
+        <span className="simple-only" aria-hidden="true">
+          Indietro
+        </span>
       </button>
       <h2 className="topbar__title">{title}</h2>
       {action}

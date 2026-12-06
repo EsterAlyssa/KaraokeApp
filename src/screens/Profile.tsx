@@ -4,6 +4,8 @@ import { Chip, TopBar } from '../components/Chip';
 import { Icon } from '../components/Icon';
 import { hm, joinNames, keyText, nightBadge, nightTitle, plural } from '../lib/format';
 import type { GroupInfo } from '../lib/group';
+import type { Theme } from '../lib/storage';
+import { statusText, type SyncStatus } from '../lib/sync';
 import { sungCount, sungList, type LiveNight, type NightInfo, type PastNight } from '../lib/night';
 import { memberIni, personName, type Member, type PersonId, type Song } from '../lib/types';
 
@@ -27,6 +29,14 @@ export function Profile(props: {
   history: PastNight[];
   onOpen: (id: string) => void;
   onBack: () => void;
+  theme: Theme;
+  onToggleTheme: () => void;
+  syncStatus: SyncStatus;
+  /** Apre "Chiave di famiglia" (chiave, gruppo, stato della sincronizzazione). */
+  onSync: () => void;
+  /** Versione semplice: stesse funzioni, grafica più grande e con parole al posto delle icone. */
+  simple: boolean;
+  onSimple: (v: boolean) => void;
 }) {
   const { members, me, history, live } = props;
   const meMember = members.find((m) => m.id === me) ?? null;
@@ -55,6 +65,47 @@ export function Profile(props: {
             </span>
           </div>
         </div>
+
+        <section className="stack stack--tight">
+          <h3 className="h3">Impostazioni</h3>
+          <div className="settings glass">
+            <button type="button" className="setting" onClick={props.onSync}>
+              <span className="setting__icon">
+                <Icon name="cloud" size={22} />
+                <span className={`sync-dot sync-dot--badge sync-status--${props.syncStatus}`} aria-hidden="true" />
+              </span>
+              <span className="setting__text">
+                <span className="setting__title">Chiave di famiglia</span>
+                <span className="muted small">{statusText[props.syncStatus]}</span>
+              </span>
+              <Icon name="chevron" size={20} />
+            </button>
+            <button type="button" className="setting" role="switch" aria-checked={props.theme === 'night'} onClick={props.onToggleTheme}>
+              <span className="setting__icon">
+                <Icon name={props.theme === 'night' ? 'moon' : 'sun'} size={22} />
+              </span>
+              <span className="setting__text">
+                <span className="setting__title">Tema notte</span>
+                <span className="muted small">{props.theme === 'night' ? 'Colori scuri' : 'Colori chiari'}</span>
+              </span>
+              <span className="switch" aria-hidden="true">
+                <span className="switch__knob" />
+              </span>
+            </button>
+            <button type="button" className="setting" role="switch" aria-checked={props.simple} onClick={() => props.onSimple(!props.simple)}>
+              <span className="setting__icon">
+                <span className="setting__aa" aria-hidden="true">Aa</span>
+              </span>
+              <span className="setting__text">
+                <span className="setting__title">Versione semplice</span>
+                <span className="muted small">Scritte più grandi, parole al posto dei simboli</span>
+              </span>
+              <span className="switch" aria-hidden="true">
+                <span className="switch__knob" />
+              </span>
+            </button>
+          </div>
+        </section>
 
         {members.length > 0 && (
           <section className="stack stack--tight">
@@ -103,7 +154,7 @@ export function Profile(props: {
         <section className="stack stack--tight">
           <h3 className="h3">Le serate</h3>
           {all.length === 0 && (
-            <p className="muted body">Ancora nessuna serata nel registro. La prima si inizia dalla home, con «Inizia serata».</p>
+            <p className="muted body">Ancora nessuna serata nel registro. La prima si inizia dalla home, con «Pesca».</p>
           )}
           {all.map((n) => {
             const b = nightBadge(n.startedAt);
@@ -149,7 +200,7 @@ export function NightDetail(props: {
   onAddSung?: () => void;
   /** Toglie una canzone segnata per sbaglio (chiave `${id}:${at}`). */
   onRemove?: (key: string) => void;
-  /** Serata in corso: canzoni messe per dopo (con «Cantata» e la × per toglierle). */
+  /** Serata in corso: canzoni messe per dopo (con «Scritta» e la × per toglierle). */
   later?: Song[];
   onSungLater?: (id: string) => void;
   onUnlater?: (id: string) => void;
@@ -212,6 +263,7 @@ export function NightDetail(props: {
             <h3 className="h3">
               <Icon name="star" size={18} filled /> Per dopo
             </h3>
+            <p className="muted small">Da scrivere quando passa il DJ.</p>
             <ul className="sung">
               {props.later.map((s) => (
                 <li key={s.id} className="sung__row">
@@ -220,7 +272,7 @@ export function NightDetail(props: {
                     <span className="muted small">{[s.artist, keyText(s.key)].filter(Boolean).join(' · ')}</span>
                   </span>
                   <button type="button" className="sung__btn sung__btn--primary" onClick={() => props.onSungLater?.(s.id)}>
-                    Cantata
+                    Scritta
                   </button>
                   <button
                     type="button"
@@ -297,6 +349,8 @@ export function NightDetail(props: {
 /** Foglio "Inizia serata": locale, paese e DJ (tutti facoltativi), con i locali delle serate passate. */
 export function StartSheet(props: {
   history: PastNight[];
+  /** Canzoni segnate per la prossima serata: diventano quelle per dopo. */
+  nextCount: number;
   onStart: (info: { locale: string; paese: string; dj: string }) => void;
   onCancel: () => void;
 }) {
@@ -359,6 +413,12 @@ export function StartSheet(props: {
           </label>
         </div>
         <p className="muted small">Tutto facoltativo. Anche l'altro telefono vedrà la serata.</p>
+        {props.nextCount > 0 && (
+          <p className="body sheet__next">
+            <Icon name="star" size={18} filled /> {plural(props.nextCount, 'canzone scelta', 'canzoni scelte')} per questa
+            serata: le trovate in «Per dopo».
+          </p>
+        )}
         <button type="submit" className="btn-primary">
           <Icon name="mic" size={22} stroke={1.7} />
           Si comincia!

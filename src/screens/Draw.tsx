@@ -19,9 +19,10 @@ export function Draw(props: {
   draws: number;
   serata: boolean;
   onToggleSerata: () => void;
+  /** "La scrivo": la si scrive ora sul foglio del DJ (conta come cantata). */
   onSing: () => void;
   onSkip: () => void;
-  /** "Dopo": mette da parte la canzone, la pesca la ripropone più avanti. */
+  /** "Dopo": la si scrive appena passa il DJ; va nella lista Per dopo di Stasera e non esce più in pesca. */
   onLater: () => void;
   onNext: () => void;
   onRestart: () => void;
@@ -58,6 +59,7 @@ export function Draw(props: {
       <TopBar
         title="Pesca"
         onBack={props.onHome}
+        backLabel="Torna alla serata"
         action={
           <button type="button" className="chip" aria-pressed={serata} onClick={props.onToggleSerata}>
             <Icon name="moon" size={20} stroke={1.5} />
@@ -115,11 +117,13 @@ export function Draw(props: {
                 </div>
               </div>
               <p className="muted body">Chi canta: {whoText(song)}</p>
-              {dx > 50 && <div className="stamp stamp--yes">LA CANTO</div>}
+              {dx > 50 && <div className="stamp stamp--yes">LA SCRIVO</div>}
               {dx < -50 && <div className="stamp stamp--no">UN'ALTRA</div>}
             </article>
           </div>
-          <p className="muted center small">Trascina la scheda o usa i pulsanti</p>
+          <p className="muted center small draw__hint">
+            <strong>La scrivo</strong>: adesso sul foglio · <strong>Dopo</strong>: quando passa il DJ
+          </p>
           <div className="draw__buttons">
             <button type="button" className="big-action" onClick={props.onSkip}>
               <span className="big-action__circle glass">
@@ -137,7 +141,7 @@ export function Draw(props: {
               <span className="big-action__circle big-action__circle--primary">
                 <Icon name="check" size={34} stroke={1.8} />
               </span>
-              La canto
+              La scrivo
             </button>
           </div>
         </div>
@@ -148,20 +152,23 @@ export function Draw(props: {
           <span className="done-icon">
             <Icon name="check" size={52} stroke={1.5} />
           </span>
-          <h3 className="display">Si canta!</h3>
-          <p className="done-title">{song.title}</p>
+          <h3 className="display">Scrivetela!</h3>
+          <div className="dj-note">
+            <span className="dj-note__title">{song.title}</span>
+            {song.artist && <span className="dj-note__artist">{song.artist}</span>}
+            <span className="dj-note__key">Tonalità {keyText(song.key)}</span>
+          </div>
           <p className="muted body">
-            Tonalità {keyText(song.key)} ·{' '}
             {props.liveLocale != null
-              ? `segnata nella serata${props.liveLocale ? ` al ${props.liveLocale}` : ''}`
-              : 'segnata come cantata oggi'}
+              ? `Segnata nella serata${props.liveLocale ? ` al ${props.liveLocale}` : ''}`
+              : 'Segnata come cantata oggi'}
           </p>
           <div className="stack stack--full">
             <button type="button" className="btn-primary" onClick={props.onNext}>
               Pesca la prossima
             </button>
             <button type="button" className="btn-glass" onClick={props.onHome}>
-              Torna alla home
+              Torna alla serata
             </button>
           </div>
         </div>

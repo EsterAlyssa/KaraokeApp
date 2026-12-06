@@ -139,7 +139,7 @@ export function freshNight(n: NightState | null, now = Date.now()): NightState {
   if (!n) return emptyNight(day);
   const x = expireLive(n, now);
   if (x.date === day) return x;
-  return { ...emptyNight(day, x.serata, x.serataAt), live: x.live, history: x.history };
+  return { ...emptyNight(day, x.serata, x.serataAt), live: x.live, history: x.history, ...(x.next ? { next: x.next } : {}) };
 }
 export const saveNight = (group: string, n: NightState) => write(nightKey(group), n);
 
@@ -159,3 +159,8 @@ export const saveOnlyOriginal = (v: boolean) => write(ORIGINAL_KEY, v);
 const ME_KEY = 'karaoke.me.v1';
 export const loadMe = () => read<string>(ME_KEY);
 export const saveMe = (id: string | null) => write(ME_KEY, id);
+
+/** Versione semplice (testi più grandi, parole al posto delle icone): solo su questo telefono. */
+const SIMPLE_KEY = 'karaoke.simple.v1';
+export const loadSimple = () => read<boolean>(SIMPLE_KEY) === true;
+export const saveSimple = (v: boolean) => write(SIMPLE_KEY, v);

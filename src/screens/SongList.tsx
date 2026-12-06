@@ -33,6 +33,7 @@ export function SongList({
   focusId,
   later,
   onLater,
+  starHint,
 }: {
   songs: Song[];
   /** Componenti del gruppo di famiglia (filtro "Chi canta"). */
@@ -44,9 +45,11 @@ export function SongList({
   saved: MutableRefObject<ListView | null>;
   /** Canzone appena modificata o aggiunta: se non si vede, la lista ci scorre sopra. */
   focusId?: string | null;
-  /** Canzoni messe da parte per dopo nella serata in corso (null = nessuna serata: niente stelle). */
+  /** Canzoni con la stella: per dopo (serata in corso) o per la prossima serata (null = niente stelle). */
   later: string[] | null;
   onLater: (id: string) => void;
+  /** Cosa fa la stella, scritto sopra la lista. */
+  starHint: string;
 }) {
   const v = saved.current;
   const [query, setQuery] = useState(v?.query ?? '');
@@ -193,7 +196,7 @@ export function SongList({
       >
         {later && (
           <p className="muted small">
-            <Icon name="star" size={15} /> Tocca la stella per metterla tra quelle per dopo
+            <Icon name="star" size={15} /> {starHint}
           </p>
         )}
         <p className="muted small">

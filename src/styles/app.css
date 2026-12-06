@@ -1739,3 +1739,302 @@ body {
 .list-who .chip svg {
   display: none; /* troppo stretti per la spunta: la scelta si vede dal colore pieno */
 }
+
+/* ---------- home in due parti (2026-12-06): Pesca e Le canzoni, più il profilo ---------- */
+.me-btn {
+  position: relative;
+}
+.tiles {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: clamp(12px, calc(2.2 * var(--vh)), 20px);
+}
+.tile {
+  position: relative;
+  min-height: 0;
+  border-radius: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: clamp(10px, calc(1.8 * var(--vh)), 18px);
+  padding: clamp(18px, calc(3 * var(--vh)), 28px) 24px;
+  text-align: left;
+  color: var(--ink);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-strong);
+  box-shadow: var(--soft);
+}
+.tile--draw {
+  border: none;
+  background: linear-gradient(160deg, var(--primary-hi), var(--primary));
+  color: var(--on-primary);
+  box-shadow: var(--shadow);
+}
+.tile:disabled {
+  opacity: 0.5;
+}
+.tile__icon {
+  width: clamp(56px, calc(9 * var(--vh)), 72px);
+  height: clamp(56px, calc(9 * var(--vh)), 72px);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  color: var(--primary);
+}
+.tile--draw .tile__icon {
+  background: color-mix(in srgb, var(--on-primary) 20%, transparent);
+  color: var(--on-primary);
+}
+.tile__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tile__title {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(30px, calc(5 * var(--vh)), 40px);
+  line-height: 1.1;
+}
+.tile__sub {
+  font-size: 17px;
+  line-height: 1.35;
+}
+.tile--list .tile__sub {
+  color: var(--muted);
+}
+.tile__pill {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+
+/* Pesca in serata: la fascia della serata porta a "Stasera"; sotto, i filtri come prima in home. */
+.home--night {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  touch-action: auto;
+}
+.night-band__more {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.night-band.night-band__open {
+  flex: none;
+  border: none;
+  padding: 6px 12px 6px 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Dopo "La scrivo": titolo e tonalità grandi, da scrivere sul foglio del DJ */
+.dj-note {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.dj-note__title {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 30px;
+  line-height: 1.15;
+}
+.dj-note__artist {
+  font-size: 19px;
+}
+.dj-note__key {
+  font-size: 24px;
+  font-weight: 700;
+}
+.draw__hint strong {
+  color: var(--ink);
+}
+
+/* Impostazioni nel profilo */
+.settings {
+  border-radius: 22px;
+  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 8px 16px;
+  border: none;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.setting + .setting {
+  border-top: 1px solid var(--line);
+}
+.setting__icon {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  color: var(--primary);
+}
+.setting__aa {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 18px;
+}
+.setting__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.setting__title {
+  font-size: 17px;
+  font-weight: 700;
+}
+.setting[aria-checked='true'] .switch {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.setting[aria-checked='true'] .switch__knob {
+  top: 2px;
+  width: 24px;
+  height: 24px;
+  transform: translateX(20px);
+  background: var(--on-primary);
+}
+.sheet__next {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ---------- versione semplice ----------
+   Stesse schermate e stesse funzioni: cambia solo la grafica. Scritte più grandi, superfici piene
+   (niente trasparenze), contrasto più forte, "Indietro" e "Profilo" scritti per intero. */
+.simple-only {
+  display: none;
+}
+[data-simple] .simple-only {
+  display: inline;
+}
+.text-btn {
+  flex: none;
+  min-height: 48px;
+  border-radius: 24px;
+  border: 2px solid var(--line-strong);
+  background: var(--card);
+  color: var(--ink);
+  padding: 0 16px;
+  font-size: 18px;
+  font-weight: 700;
+}
+[data-simple] .blob {
+  display: none;
+}
+[data-simple] {
+  --glass: var(--card);
+  --glass-strong: var(--card);
+  --glass-border: var(--line-strong);
+}
+[data-simple] .muted {
+  color: color-mix(in srgb, var(--ink) 78%, var(--bg));
+}
+[data-simple] .small {
+  font-size: 16px;
+}
+[data-simple] .body,
+[data-simple] .home .muted.body {
+  font-size: 18px;
+}
+[data-simple] .chip {
+  min-height: 50px;
+  font-size: 18px;
+  border-width: 2px;
+}
+[data-simple] .topbar__back {
+  width: auto;
+  border-radius: 24px;
+  padding: 0 16px 0 10px;
+  gap: 4px;
+  font-size: 18px;
+  font-weight: 700;
+}
+[data-simple] .topbar__title {
+  font-size: 24px;
+}
+[data-simple] .home--main .me-btn {
+  display: none;
+}
+[data-simple] .home__head .eyebrow {
+  display: none;
+}
+[data-simple] .display em {
+  font-style: normal;
+}
+[data-simple] .tile {
+  border-width: 2px;
+}
+[data-simple] .tile__sub {
+  font-size: 19px;
+}
+[data-simple] .tile__title {
+  font-size: clamp(32px, calc(5.4 * var(--vh)), 42px);
+}
+[data-simple] .singer__name,
+[data-simple] .toggle-row__title,
+[data-simple] .setting__title {
+  font-size: 19px;
+}
+[data-simple] .mood {
+  font-size: 18px;
+  border-width: 2px;
+}
+[data-simple] .song__title {
+  font-size: 21px;
+}
+[data-simple] .song__meta,
+[data-simple] .song__artist {
+  font-size: 17px;
+}
+[data-simple] .big-action {
+  font-size: 19px;
+}
+[data-simple] .key-pill {
+  font-size: 17px;
+}
+[data-simple] .sung__title {
+  font-size: 19px;
+}
+[data-simple] .sung__btn {
+  font-size: 17px;
+}
+[data-simple] .field input {
+  font-size: 20px;
+}

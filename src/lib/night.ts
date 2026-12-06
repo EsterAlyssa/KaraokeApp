@@ -62,6 +62,16 @@ export interface NightState {
   live?: LiveNight | null;
   /** Registro delle serate chiuse, dalla più recente. */
   history?: PastNight[];
+  // Campo aggiunto il 2026-12-06 (facoltativo come i due sopra).
+  /** "La prossima volta facciamo questa?": stella dalla lista senza una serata in corso. All'inizio della
+   *  serata finiscono tra quelle per dopo. id -> segno (vince la modifica più recente). */
+  next?: Record<string, NextMark>;
+}
+
+/** Canzone segnata per la prossima serata. */
+export interface NextMark {
+  at: number; // ultima modifica (ms)
+  on: boolean; // false = tolta (o passata alla serata)
 }
 
 const HOUR = 3_600_000;
@@ -108,9 +118,26 @@ export const newId = () =>
 
 /** "Inizia serata": serata nuova, e le canzoni viste prima tornano in pesca. */
 export function startLive(n: NightState, info: { locale: string; paese: string; dj: string }, now = Date.now()): NightState {
-  const live: LiveNight = { id: newId(), startedAt: now, ...info, infoAt: now, sung: {}, later: {} };
-  return { ...restartNight(n, now), live };
+  // Le canzoni segnate per la prossima serata diventano quelle "per dopo" di stasera.
+  const ids = nextIds(n);
+  const later = Object.fromEntries(ids.map((id) => [id, { at: now, on: true, draw: 0 }]));
+  const live: LiveNight = { id: newId(), startedAt: now, ...info, infoAt: now, sung: {}, later };
+  const next = ids.length ? { ...n.next, ...Object.fromEntries(ids.map((id) => [id, { at: now, on: false }])) } : n.next;
+  return { ...restartNight(n, now), live, ...(next ? { next } : {}) };
 }
+
+/** Stella dalla lista senza serata: segna (o toglie) una canzone per la prossima serata. */
+export const setNext = (n: NightState, id: string, on: boolean, now = Date.now()): NightState => ({
+  ...n,
+  next: { ...n.next, [id]: { at: now, on } },
+});
+
+/** Canzoni segnate per la prossima serata, dalla prima segnata. */
+export const nextIds = (n: NightState) =>
+  Object.entries(n.next ?? {})
+    .filter(([, m]) => m.on)
+    .sort((a, b) => a[1].at - b[1].at)
+    .map(([id]) => id);
 
 const toPast = (l: LiveNight, closedAt: number, auto: boolean): PastNight => {
   const { later: _later, ...rest } = l;
@@ -198,7 +225,7 @@ function mergeInfo<T extends NightInfo>(a: T, b: T): Omit<T, 'sung'> & { sung: R
   return { ...a, locale: info.locale, paese: info.paese, dj: info.dj, infoAt: info.infoAt, sung: mergeSung(a.sung, b.sung) };
 }
 
-function mergeLater(a: Record<string, LaterMark>, b: Record<string, LaterMark>) {
+function mergeLater<M extends { at: number }>(a: Record<string, M>, b: Record<string, M>) {
   const out = { ...a };
   for (const [id, m] of Object.entries(b)) if (!out[id] || m.at > out[id].at) out[id] = m;
   return out;
@@ -251,7 +278,13 @@ function mergeLive(a: NightState, b: NightState): Pick<NightState, 'live' | 'his
 /** Unione di due serate. Regole: vedi CLAUDE.md, "Sync tra i telefoni". */
 export function mergeNight(a: NightState, b: NightState): NightState {
   const extra = mergeLive(a, b);
-  const withExtra = (n: NightState): NightState => ({ ...n, live: extra.live, history: extra.history });
+  const next = a.next || b.next ? mergeLater(a.next ?? {}, b.next ?? {}) : undefined;
+  const withExtra = (n: NightState): NightState => ({
+    ...n,
+    live: extra.live,
+    history: extra.history,
+    ...(next ? { next } : {}),
+  });
   if (a.date !== b.date) {
     // Giorni diversi: vale la serata più recente. Si tiene però l'ultima scelta sull'interruttore.
     const newer = a.date > b.date ? a : b;
@@ -297,6 +330,7 @@ export const nightSignature = (n: NightState) =>
     Object.entries(n.seen).sort(),
     liveSig(n.live),
     historyOf(n).map((p) => [p.id, p.closedAt, !!p.auto, p.infoAt, sungSig(p)]),
+    Object.entries(n.next ?? {}).map(([k, m]) => `${k}${m.at}${m.on}`).sort(),
   ]);
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -331,6 +365,7 @@ export function isNight(x: unknown): x is NightState {
     typeof n.serata === 'boolean' &&
     typeof n.serataAt === 'number' &&
     (n.live == null || (isInfo(n.live) && isObj(n.live.later))) &&
+    (n.next === undefined || isObj(n.next)) &&
     (n.history === undefined ||
       (Array.isArray(n.history) && n.history.every((p) => isInfo(p) && typeof p.closedAt === 'number')))
   );

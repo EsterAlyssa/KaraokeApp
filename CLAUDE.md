@@ -53,7 +53,7 @@ src/lib/                types, group (gruppo di famiglia), people (chi canta: re
                         format, draw (pesca), storage,
                         merge (unione canzoni) e night (serata + sua unione), usati da app e server,
                         sync (chiamate a /api/sync)
-src/screens/            Home, Draw (pescata), SongList, AddSong, SyncSettings,
+src/screens/            Home (Pesca + Le canzoni), Night (pesca in serata: filtri), Draw (schede), SongList, AddSong, SyncSettings,
                         Profile (profilo, dettaglio serata, fogli Inizia/Chiudi serata)
 src/components/         Icon, Chip, TopBar
 src/styles/             theme.css (GENERATO, non toccare) + app.css
@@ -114,14 +114,17 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
     quando si torna sull'app e ogni minuto con l'app aperta. Una modifica fatta mentre una sync è in
     viaggio fa ripartire la sync appena finisce (`again` in App.tsx; prima aspettava il minuto dopo e
     a schermo spento non partiva: "per dopo" della mamma che non arrivavano, 2026-12-05).
-  - Chiave di famiglia sul telefono in `karaoke.family.v1`; pallino di stato sul pulsante nuvola in home.
+  - Chiave di famiglia sul telefono in `karaoke.family.v1`; pallino di stato sul bottone del Profilo in home e nelle Impostazioni del Profilo.
     Nel campo la chiave è nascosta (tipo password) con l'**occhietto** per mostrarla/nasconderla.
   - Limite noto: se tutti e due i telefoni cambiano la *stessa* canzone offline, resta la modifica
     più recente (es. un +1 al gradimento può perdersi). Per due persone va bene.
 - **Serata (condivisa tra i telefoni):** `karaoke.serata.<gruppo>.v1` e `<folder>/night.json`, `src/lib/night.ts`.
   - **Giorno della serata da mezzogiorno a mezzogiorno** (`nightDay`): le serate sono a cavallo della
     mezzanotte, sabato 01:00 è ancora sabato sera. Le canzoni viste (`seen`) valgono per quel giorno.
-  - Forma: `{ date, seen: {id: ms}, resetAt, draws, serata, serataAt, live?, history? }`.
+  - Forma: `{ date, seen: {id: ms}, resetAt, draws, serata, serataAt, live?, history?, next? }`.
+  - `next` = canzoni **per la prossima serata** (stella in *Le canzoni* senza serata in corso, "la prossima
+    volta facciamo questa?"): `{idCanzone: {at, on}}`, unione = modifica più recente. *Inizia serata* le passa
+    tutte in `live.later` (per dopo) e le spegne in `next`. Facoltativo come `live`/`history`.
   - `live` = **serata al locale in corso** (`Inizia serata`): `{ id, startedAt, locale, paese, dj, infoAt,
     sung: {"<idCanzone>:<ms>": {id, at, who, title, artist, key}}, later: {idCanzone: {at, on, draw}} }`.
     `sung` può avere `removed: ms` (canzone tolta perché segnata per sbaglio): resta nel file perché la
@@ -140,47 +143,59 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
     (codice nuovo) non li perde mai. Il vecchio formato (`seen` come elenco) viene convertito all'apertura.
   - La canzone mostrata sulla card non è condivisa: ogni telefono pesca la sua.
 - **Chi sono io** (`karaoke.me.v1`): scelto nel Profilo toccando il proprio nome; solo su questo telefono.
-- **Tema:** giorno/notte; al primo avvio segue il tema del telefono, poi ricorda la scelta.
+- **Tema:** giorno/notte; al primo avvio segue il tema del telefono, poi ricorda la scelta. Si cambia dal Profilo.
+- **Versione semplice** (`karaoke.simple.v1`, solo su questo telefono, interruttore nel Profilo): **stesse
+  schermate e stesse funzioni, cambia solo la grafica** (decisione di Ester, 2026-12-06): `data-simple` su
+  `<html>`, regole `[data-simple]` in fondo ad `app.css` (scritte più grandi, superfici piene senza
+  trasparenze, niente macchie di sfondo, "Indietro" e "Profilo" scritti per intero: classe `.simple-only`).
+  Non aggiungere funzioni solo a una delle due versioni.
 
 ## Schermate (dal mockup)
-1. **Home** — "Chi canta?" (un bollino per ogni componente del gruppo di famiglia, oggi Ester · Mamma ·
-   Papà · Vale, anche più insieme; senza chiave: niente bollini e pulsante "Inserisci la chiave di famiglia",
-   Pesca/Lista/Aggiungi disattivati), "Che atmosfera?" (mood multipli),
-   interruttore **"Solo tonalità originale"**, pulsante **Pesca**, pulsanti sync (nuvola) e tema sole/luna.
-   In alto a sinistra il bottone del **Profilo** (iniziale di chi sono). Sotto il titolo la **fascia della
-   serata**: "Inizia serata" (bordo tratteggiato) oppure la serata in corso (locale, cantate, quante per dopo,
-   DJ; tocco → dettaglio di stasera) con *Chiudi*. **Swipe verso destra** sulla home → Profilo.
-2. **Pescata** — card della canzone (titolo, artista, tonalità, ultima volta cantata,
-   chi canta). Swipe/pulsanti: *Un'altra* (scarta), **⭐ Dopo** e *La canto*.
-   *Dopo* (solo con una serata in corso): mette la canzone nella lista **Per dopo** di "Stasera".
+1. **Home** (riorganizzata il 2026-12-06) — tre parti: in alto il bottone del **Profilo** (iniziale di chi
+   sono, con il pallino della sync), poi due riquadri grandi: **Pesca** (con la serata in corso: locale,
+   cantate, per dopo) e **Le canzoni** (quante sono). Senza chiave: "Inserisci la chiave di famiglia" e
+   riquadri disattivati. **Swipe verso destra** sulla home → Profilo.
+   **Si pesca solo in serata**: *Pesca* senza serata in corso apre il foglio **Inizia serata**; dopo "Si
+   comincia!" si arriva alla pesca della serata (indietro → home).
+2. **Pesca in serata** (`Night.tsx`) — fascia della serata (tocco → "Stasera"), "Chi canta?" (un bollino per
+   componente, anche più insieme), "Che atmosfera?" (mood multipli), **"Solo tonalità originale"** e il
+   bottone **Pesca** che apre le schede. In alto *Chiudi serata* (→ foglio Chiudi → home).
+   **Schede** (`Draw.tsx`): titolo, artista, tonalità, ultima volta cantata, chi canta. Swipe/pulsanti:
+   *Un'altra* (scarta), **⭐ Dopo** e **La scrivo**. Significato (Ester): *La scrivo* = "la scrivo adesso sul
+   foglio del DJ" (conta come cantata: ultima volta, gradimento +1, nella serata); *Dopo* = "la scrivo
+   appena passa il DJ": va nella lista **Per dopo** di "Stasera". Dopo *La scrivo*: "Scrivetela!" con
+   titolo e tonalità grandi.
    **Le canzoni per dopo non escono mai in pesca** (decisione di Ester, 2026-12-05: prima tornavano come
    prima pescata su tutti e due i telefoni, e se l'altro telefono la scartava spariva per tutti).
-   Si cantano dalla lista Per dopo (*Cantata*) o si tolgono con la ×. Senza serata in corso: avviso
-   "Inizia una serata…".
+   Si segnano dalla lista Per dopo (*Scritta*) o si tolgono con la ×.
    Stato vuoto: "Finite le canzoni" → *Cambia filtri* / *Ricomincia la serata*.
 3. **Le canzoni** — elenco con ricerca, **bollini "chi canta" sempre visibili** sotto la ricerca (stessa
    regola della pesca, con una frase che la spiega), ordinamento in un menu a tendina (da più tempo /
    recenti / A–Z) e **Filtri** accanto (mood, "mai cantate"), tutto su una riga. Dopo Modifica o Aggiungi la lista torna com'era
    (scorrimento, ricerca, filtri, ordine; se la canzone toccata non si vede, ci scorre sopra).
    Tornando in home la lista riparte da capo.
-   Con una serata in corso ogni canzone ha una **⭐ stella** ("la cantiamo quella?"): la mette per dopo
-   (lista Per dopo di "Stasera", fuori dalla pesca). Di nuovo la stella = tolta.
+   Ogni canzone ha una **⭐ stella**: con una serata in corso la mette per dopo (lista Per dopo di
+   "Stasera", fuori dalla pesca); senza serata la segna **per la prossima serata** (`next`), e all'inizio
+   della serata finisce tra quelle per dopo. Di nuovo la stella = tolta.
 4. **Nuova canzone** — titolo, artista, tonalità, chi la canta, mood → *Salva canzone*.
 5. **Modifica canzone** — si apre toccando una canzone in *Le canzoni*; stesso modulo già compilato,
    in più "Segna come mai cantata". Tonalità da −12 a +12. "Chi la canta": bollini persona (anche più
    di uno) e, se sono più persone, "Chi la canta anche da solo/a?" (nessuno = solo insieme), con una
    frase che spiega quando esce in pesca.
-6. **Chiave di famiglia** — pulsante nuvola in home: chiave (con occhietto), gruppo e componenti, stato della sync.
+6. **Chiave di famiglia** — dal Profilo (Impostazioni): chiave (con occhietto), gruppo e componenti, stato della sync.
 7. **Inizia serata** (foglio dal basso) — locale, paese, DJ, tutti facoltativi; i locali delle ultime serate
-   come suggerimento (un tocco compila anche paese e DJ). **Chiudi serata** — riepilogo → *Chiudi e salva*.
-8. **Profilo** (entra da sinistra) — chi sono, i componenti del gruppo (tocco = "sei tu"), numeri (serate,
+   come suggerimento (un tocco compila anche paese e DJ); dice quante canzoni erano state scelte per questa
+   serata. **Chiudi serata** — riepilogo → *Chiudi e salva*.
+8. **Profilo** (entra da sinistra) — chi sono, **Impostazioni** (chiave di famiglia e stato della sync,
+   tema notte, versione semplice), i componenti del gruppo (tocco = "sei tu"), numeri (serate,
    cantate da me o in tutto, locale più frequentato; serata in corso compresa) e **Le serate** (registro, con quella in corso in cima).
 9. **Dettaglio serata** (entra da destra) — locale, paese, DJ, data e orari, chi ha cantato, canzoni
    cantate in ordine con chi e tonalità. Per la serata in corso: **"Aggiungi una canzone"** (foglio con
    ricerca, propone prima quelle per dopo, e "Chi l'ha cantata?") con due bottoni: *Segna come cantata*
-   (vale come *La canto*: ultima volta, gradimento +1, non esce più in pesca stasera) e **⭐ Per dopo**
+   (vale come *La scrivo*: ultima volta, gradimento +1, non esce più in pesca stasera) e **⭐ Per dopo**
    (canzone che si vuole cantare ma non ancora chiesta al DJ). Sopra le cantate, la sezione **Per dopo**:
-   ogni canzone ha *Cantata* (segnata cantata da chi è scelto in "Chi canta?" in home) e la × per toglierla.
+   ("da scrivere quando passa il DJ") ogni canzone ha *Scritta* (segnata cantata da chi è scelto in "Chi
+   canta?") e la × per toglierla.
    Info della serata e "Aggiungi una canzone" restano fermi in alto: scorrono solo le canzoni. La **×** su una canzone cantata
    (stasera o nel registro) chiede "Toglierla dalla serata?" → *Togli*: sparisce dalla serata e stasera
    torna in pesca (ultima volta e gradimento della canzone restano come sono).
@@ -386,3 +401,9 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   niente swipe, una cosa per schermata (atmosfera/tonalità originale/sync/tema in Impostazioni), testo grande,
   tonalità a parole («−3 · più bassa»), schermata «Dite al DJ», Stasera con due liste, niente profilo.
   Solo proposta: se piace, nell'app sarebbe un'impostazione per telefono («Modalità semplice»).
+- 2026-12-06 — **App riorganizzata** (idea di Ester): home in due parti (Pesca, Le canzoni) + Profilo;
+  tema, chiave/sync e statistiche nel Profilo, con l'interruttore della **versione semplice** (stesse funzioni,
+  solo grafica diversa). Si pesca solo in serata: Pesca senza serata → Inizia serata; i filtri stanno nella
+  pesca della serata. *La canto* → **La scrivo** (adesso sul foglio), *Dopo* = quando passa il DJ, *Cantata* →
+  *Scritta*. Stella in *Le canzoni* anche senza serata: "per la prossima serata" (`next`).
+  Tonalità senza "più alta/più bassa" (non serve).

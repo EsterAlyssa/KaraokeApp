@@ -10,6 +10,8 @@ import {
   laterIds,
   markSeen,
   mergeNight,
+  nextIds,
+  setNext,
   nightSignature,
   restartNight,
   seenIds,
@@ -25,8 +27,10 @@ import {
   loadNight,
   loadOnlyOriginal,
   loadSongs,
+  loadSimple,
   loadTheme,
   saveMe,
+  saveSimple,
   saveNight,
   saveOnlyOriginal,
   saveSongs,
@@ -45,13 +49,14 @@ import {
 import { normalizeSong } from './lib/people';
 import { PEOPLE, setMembers, type Member, type MoodId, type PersonId, type Song } from './lib/types';
 import { Home } from './screens/Home';
+import { NightScreen } from './screens/Night';
 import { Draw, type DrawPhase } from './screens/Draw';
 import { SongList, type ListView } from './screens/SongList';
 import { AddSong } from './screens/AddSong';
 import { SyncSettings } from './screens/SyncSettings';
 import { AddSungSheet, CloseSheet, NightDetail, Profile, StartSheet } from './screens/Profile';
 
-type Screen = 'home' | 'draw' | 'list' | 'add' | 'edit' | 'sync';
+type Screen = 'home' | 'serata' | 'draw' | 'list' | 'add' | 'edit' | 'sync';
 
 /** Pannelli sopra la home: profilo, dettaglio di una serata, fogli Inizia/Chiudi serata. */
 type Overlay = 'profile' | 'detail' | 'start' | 'close' | 'addsung';
@@ -92,6 +97,7 @@ const defaultPeople = (members: Member[]) => members.slice(0, 2).map((m) => m.id
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(loadTheme);
+  const [simple, setSimple] = useState(loadSimple);
   const [group, setGroup] = useState<GroupInfo | null>(initialGroup);
   const groupId = group?.id ?? null;
   const members = group?.members ?? [];
@@ -231,6 +237,11 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     saveTheme(theme);
   }, [theme]);
+  useEffect(() => {
+    if (simple) document.documentElement.dataset.simple = '1';
+    else delete document.documentElement.dataset.simple;
+    saveSimple(simple);
+  }, [simple]);
   // Si salva solo dentro un gruppo: senza chiave non c'è niente da salvare.
   useEffect(() => {
     if (groupId) saveSongs(groupId, songs);
@@ -303,6 +314,14 @@ export default function App() {
     else apply(HOME);
   };
   const pushOv = (o: Overlay) => pushNav({ stack: nav.current.stack, ov: [...nav.current.ov, o] });
+  /** Torna in home togliendo dalla cronologia tutti i passi fatti da lì. */
+  const goHome = () => {
+    const depth = nav.current.stack.length + nav.current.ov.length;
+    if (depth) window.history.go(-depth);
+    else apply(HOME);
+  };
+  /** Pesca dalla home: si pesca solo in serata, senza serata in corso prima la si inizia. */
+  const openDraw = () => (night.live ? go('serata') : pushOv('start'));
   const popOv = back;
   const top = ov[ov.length - 1];
   const profileOpen = ov.includes('profile');
@@ -410,14 +429,16 @@ export default function App() {
       showToast('Inizia una serata per mettere da parte le canzoni');
       return;
     }
-    showToast('Messa per dopo: la trovi in «Stasera»');
+    showToast('Per dopo: scrivetela quando passa il DJ');
     doDraw(songs, setLater(night, cur, true, night.draws));
   };
 
-  /** ⭐ dalla lista: "la cantiamo quella?" → la pesca la propone alla prossima pescata. */
+  /** ⭐ dalla lista: in serata "la cantiamo quella?" (per dopo); senza serata "la prossima volta facciamo questa?". */
   const toggleLaterFromList = (id: string) => {
     if (!night.live) {
-      showToast('Inizia una serata per mettere da parte le canzoni');
+      const on = !nextIds(night).includes(id);
+      setNight((n) => setNext(n, id, on));
+      showToast(on ? 'Segnata per la prossima serata' : 'Tolta da quelle per la prossima serata');
       return;
     }
     const on = !laterIds(night).includes(id);
@@ -427,13 +448,16 @@ export default function App() {
 
   const startNightWith = (info: { locale: string; paese: string; dj: string }) => {
     setNight((n) => startLive(n, info));
-    popOv();
+    // Il foglio lascia il posto alla pesca della serata (indietro → home).
+    const n: Nav = { stack: [...nav.current.stack.filter((x) => x !== 'serata'), 'serata'], ov: [] };
+    window.history.replaceState(n, '');
+    apply(n);
     showToast('Serata iniziata: buon divertimento!');
   };
 
   const closeNight = () => {
     setNight((n) => closeLive(n));
-    popOv();
+    goHome();
     showToast('Serata salvata nel profilo');
   };
 
@@ -509,22 +533,12 @@ export default function App() {
 
       {screen === 'home' && (
         <Home
-          theme={theme}
-          onToggleTheme={() => setTheme((t) => (t === 'night' ? 'day' : 'night'))}
           syncStatus={syncStatus}
           onSync={() => go('sync')}
-          songs={songs}
+          songCount={songs.length}
           hasGroup={!!group}
-          members={members}
-          people={people}
-          onPeople={setPeople}
-          moods={moods}
-          onMoods={setMoods}
-          onlyOriginal={onlyOriginal}
-          onOnlyOriginal={setOnlyOriginal}
-          onDraw={startDraw}
+          onDraw={openDraw}
           onList={() => go('list')}
-          onAdd={() => go('add')}
           me={members.find((m) => m.id === me) ?? null}
           onProfile={() => {
             pulledIn.current = false;
@@ -532,9 +546,7 @@ export default function App() {
           }}
           live={night.live ?? null}
           laterCount={laterIds(night).length}
-          onStartNight={() => pushOv('start')}
-          onCloseNight={() => pushOv('close')}
-          onTonight={() => night.live && openDetail(night.live.id)}
+          nextCount={nextIds(night).length}
           swipe={
             ov.length
               ? undefined
@@ -543,6 +555,26 @@ export default function App() {
                   pushOv('profile');
                 })
           }
+        />
+      )}
+
+      {screen === 'serata' && (
+        <NightScreen
+          songs={songs}
+          members={members}
+          people={people}
+          onPeople={setPeople}
+          moods={moods}
+          onMoods={setMoods}
+          onlyOriginal={onlyOriginal}
+          onOnlyOriginal={setOnlyOriginal}
+          live={night.live ?? null}
+          laterCount={laterIds(night).length}
+          onDraw={startDraw}
+          onTonight={() => night.live && openDetail(night.live.id)}
+          onStartNight={() => pushOv('start')}
+          onCloseNight={() => pushOv('close')}
+          onBack={back}
         />
       )}
 
@@ -577,8 +609,13 @@ export default function App() {
           focusId={focusId}
           onBack={back}
           onAdd={() => go('add')}
-          later={night.live ? laterIds(night) : null}
+          later={night.live ? laterIds(night) : nextIds(night)}
           onLater={toggleLaterFromList}
+          starHint={
+            night.live
+              ? 'Tocca la stella per metterla per dopo (da scrivere quando passa il DJ)'
+              : 'Tocca la stella per sceglierla per la prossima serata'
+          }
           onEdit={(id) => {
             setEditId(id);
             setFocusId(id);
@@ -639,6 +676,12 @@ export default function App() {
             history={historyOf(night)}
             onOpen={openDetail}
             onBack={popOv}
+            theme={theme}
+            onToggleTheme={() => setTheme((t) => (t === 'night' ? 'day' : 'night'))}
+            syncStatus={syncStatus}
+            onSync={() => go('sync')}
+            simple={simple}
+            onSimple={setSimple}
           />
         </div>
       )}
@@ -673,7 +716,7 @@ export default function App() {
           );
         })()}
 
-      {top === 'start' && <StartSheet history={historyOf(night)} onStart={startNightWith} onCancel={popOv} />}
+      {top === 'start' && <StartSheet history={historyOf(night)} nextCount={nextIds(night).length} onStart={startNightWith} onCancel={popOv} />}
       {top === 'addsung' && night.live && (
         <AddSungSheet
           songs={songs}
