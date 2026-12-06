@@ -274,6 +274,9 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   installata su Android, schermo meno finestra < 40px) e mette `--nav-overlay: 48px`; in CSS si usa
   `--safe-bottom` (mai `env(safe-area-inset-bottom)` da solo) e le misure della home usano `--vh` = 1%
   dell'altezza visibile (al posto di `dvh`). Simulazione: 375×780 con `--nav-overlay: 48px`.
+  In più (2026-12-06, home tagliata in basso anche con la barra opaca): l'altezza dell'app è misurata in JS,
+  `--app-h` = `window.innerHeight` (`.app { height: var(--app-h, 100dvh) }`, e `--vh` parte da lì), perché
+  su quel telefono `100dvh` risultava più alto dello spazio visibile.
 
 ## Da fare / decisioni aperte
 - [x] Stack e prima versione della PWA.

@@ -15,6 +15,9 @@ export function watchNavOverlay() {
     // gap grande = c'è già spazio per le barre (o la tastiera è aperta): niente da fare.
     const overlay = android && app && portrait && gap >= 0 && gap < STATUS_MAX;
     document.documentElement.style.setProperty('--nav-overlay', overlay ? `${NAV_BAR}px` : '0px');
+    // Altezza vera della finestra. Su alcuni Samsung 100dvh è più alto dello spazio visibile (arriva sotto
+    // la barra dei tasti anche quando la barra è opaca): la home finiva tagliata in basso (2026-12-06).
+    document.documentElement.style.setProperty('--app-h', `${window.innerHeight}px`);
   };
   update();
   window.addEventListener('resize', update);

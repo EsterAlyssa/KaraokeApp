@@ -80,7 +80,7 @@ input::placeholder {
   /* Spazio in basso per la barra di Android: vedi src/lib/viewport.ts. */
   --safe-bottom: max(env(safe-area-inset-bottom), var(--nav-overlay, 0px));
   /* 1% dell'altezza davvero visibile (senza la barra di Android): le misure della home si basano su questa. */
-  --vh: calc((100dvh - var(--safe-bottom)) / 100);
+  --vh: calc((var(--app-h, 100dvh) - var(--safe-bottom)) / 100);
 }
 
 .app {
@@ -2076,4 +2076,10 @@ body {
 }
 [data-simple] .field input {
   font-size: 20px;
+}
+
+/* Altezza dell'app misurata in JS (--app-h = window.innerHeight, src/lib/viewport.ts): su alcuni Samsung
+   100dvh è più alto dello spazio visibile e la home finiva sotto la barra dei tasti. */
+.app {
+  height: var(--app-h, 100dvh);
 }
