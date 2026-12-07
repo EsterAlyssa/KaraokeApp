@@ -73,7 +73,7 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   la stessa canzone in tonalità diverse senza pestarsi i piedi.
   - Server: `karaoke/groups.json` nel Blob = `{ groups: [{ id, name, codeHash, folder?, members }] }`.
     `codeHash` = SHA-256 della chiave normalizzata (la chiave non è mai salvata in chiaro);
-    `folder` = cartella del Blob con `songs.json` e `night.json` del gruppo (di base `karaoke/groups/<id>`).
+    `folder` = cartella del Blob con `state.json` (canzoni + serata) del gruppo (di base `karaoke/groups/<id>`).
   - Il gruppo **`famiglia`** lo crea il server da solo la prima volta che arriva la chiave `FAMILY_CODE`,
     con `folder: "karaoke"` (i file di prima, nessuna migrazione) e i 4 componenti di base. Se Ester
     cambia `FAMILY_CODE` su Vercel, il server aggiorna l'impronta del gruppo famiglia.
@@ -93,8 +93,14 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   gradimento del telefono non vengono toccati.
 - **Sync tra i telefoni:**
   - Server: `api/sync.ts` su Vercel. Nel Blob store **privato** `karaoke-canzoni` (team
-    esteralyssas-projects, regione iad1) salva due file JSON: `karaoke/songs.json` (canzoni) e
-    `karaoke/night.json` (serata condivisa). Variabile `BLOB_READ_WRITE_TOKEN` creata da Vercel.
+    esteralyssas-projects, regione iad1) salva **un solo file** per gruppo: `<folder>/state.json` =
+    `{ songs, night }` (dal 2026-12-07; prima erano `songs.json` e `night.json`, letti solo se `state.json`
+    manca e poi non più aggiornati). Variabile `BLOB_READ_WRITE_TOKEN` creata da Vercel.
+  - **Limite gratuito (Hobby) del Blob:** 2.000 scritture ("Advanced Operations") al mese, più le letture
+    ("Simple Operations"). Il 2026-12-07 era al 75%. Per risparmiare: un file solo, si salva solo se cambia
+    qualcosa, il **solo numero di pescate** non fa partire la sync né salva (`nightSyncSignature`: viaggia
+    con la modifica dopo), `groups.json` resta in memoria sul server 10 minuti. Se non basta: passare a
+    **Upstash Redis** gratuito dal Marketplace di Vercel (deciso con Ester).
   - Richiesta: `{ code, songs, night? }` → risposta `{ songs, night?, group }` (la serata è facoltativa
     per compatibilità con versioni vecchie dell'app; `group` = `{ id, name, members }`).
   - Protezione: campo `code` nel corpo JSON (la "chiave di famiglia") confrontato con le impronte in
@@ -110,7 +116,7 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   - Unione: canzone per canzone vince la modifica più recente (`updatedAt`); le canzoni nuove
     si sommano. Scrittura con `ifMatch` (ETag): se l'altro telefono ha salvato nel frattempo,
     il server rilegge e riunisce (fino a 4 tentativi).
-  - Quando: dopo ogni modifica (1,2 s di attesa), all'apertura, al ritorno della rete,
+  - Quando: dopo ogni modifica (5 s di attesa, `SYNC_DELAY_MS`: i tocchi ravvicinati = un salvataggio), uscendo dall'app se c'è una modifica in attesa, all'apertura, al ritorno della rete,
     quando si torna sull'app e ogni minuto con l'app aperta. Una modifica fatta mentre una sync è in
     viaggio fa ripartire la sync appena finisce (`again` in App.tsx; prima aspettava il minuto dopo e
     a schermo spento non partiva: "per dopo" della mamma che non arrivavano, 2026-12-05).
@@ -118,7 +124,7 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
     Nel campo la chiave è nascosta (tipo password) con l'**occhietto** per mostrarla/nasconderla.
   - Limite noto: se tutti e due i telefoni cambiano la *stessa* canzone offline, resta la modifica
     più recente (es. un +1 al gradimento può perdersi). Per due persone va bene.
-- **Serata (condivisa tra i telefoni):** `karaoke.serata.<gruppo>.v1` e `<folder>/night.json`, `src/lib/night.ts`.
+- **Serata (condivisa tra i telefoni):** `karaoke.serata.<gruppo>.v1` e `night` dentro `<folder>/state.json`, `src/lib/night.ts`.
   - **Giorno della serata da mezzogiorno a mezzogiorno** (`nightDay`): le serate sono a cavallo della
     mezzanotte, sabato 01:00 è ancora sabato sera. Le canzoni viste (`seen`) valgono per quel giorno.
   - Forma: `{ date, seen: {id: ms}, resetAt, draws, serata, serataAt, live?, history?, next? }`.
@@ -445,3 +451,6 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - 2026-12-06 — Solo Ester elimina serate e toglie canzoni cantate; per gli altri niente ×.
 - 2026-12-06 — Inizia serata: locale, paese e DJ obbligatori.
 - 2026-12-06 — Mockup allineato all'app (home minimal, pesca in serata, impostazioni nel profilo); versione semplice: parole anche su +, ×, occhietto e stella; altezza dell'app misurata in JS (home tagliata sul Samsung).
+- 2026-12-07 — Mail di Vercel: 75% delle 2.000 scritture gratuite del Blob. Sync più parsimoniosa: canzoni e
+  serata in un solo file (`state.json`), sync 5 s dopo l'ultima modifica, le pescate da sole non salvano,
+  gruppi in memoria sul server. Piano B se non basta: Upstash Redis gratuito.

@@ -14,6 +14,7 @@ import {
   nextIds,
   setNext,
   nightSignature,
+  nightSyncSignature,
   restartNight,
   seenIds,
   setLater,
@@ -89,6 +90,8 @@ const SWIPE_OPEN = 80;
 
 /** Ogni quanto ricontrollare le novità dall'altro telefono, con l'app aperta. */
 const POLL_MS = 60_000;
+/** Attesa dopo una modifica prima di sincronizzare: i tocchi ravvicinati diventano un solo salvataggio. */
+const SYNC_DELAY_MS = 5_000;
 
 /**
  * Il gruppo all'apertura. I telefoni già in uso prima dei gruppi (chiave salvata, canzoni salvate,
@@ -155,7 +158,7 @@ export default function App() {
   const codeRef = useRef(code);
   codeRef.current = code;
   /** Firma di tutto ciò che si sincronizza: canzoni + serata. */
-  const fullSig = (list: Song[], n: NightState) => `${signature(list)}#${nightSignature(n)}`;
+  const fullSig = (list: Song[], n: NightState) => `${signature(list)}#${nightSyncSignature(n)}`;
   const syncedSig = useRef<string | null>(null);
   const inFlight = useRef(false);
   /** Una modifica arrivata mentre la sync era in viaggio: si rifà subito dopo (prima aspettava un minuto). */
@@ -220,10 +223,11 @@ export default function App() {
 
   runSyncRef.current = runSync;
 
-  // Dopo ogni modifica locale: sync (con una piccola attesa per raggruppare i tocchi).
+  // Dopo ogni modifica locale: sync, con qualche secondo di attesa per raggruppare i tocchi
+  // (ogni salvataggio sul Blob conta nel limite gratuito di Vercel).
   useEffect(() => {
     if (!code || fullSig(songs, night) === syncedSig.current) return;
-    const t = window.setTimeout(runSync, 1200);
+    const t = window.setTimeout(runSync, SYNC_DELAY_MS);
     return () => window.clearTimeout(t);
   }, [songs, night, code, runSync]);
 
@@ -231,7 +235,11 @@ export default function App() {
   useEffect(() => {
     if (!code) return;
     runSync();
-    const onVisible = () => document.visibilityState === 'visible' && runSync();
+    // Tornando sull'app: sync. Uscendo: sync solo se c'è una modifica ancora in attesa.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') runSync();
+      else if (fullSig(songsRef.current, nightRef.current) !== syncedSig.current) runSync();
+    };
     window.addEventListener('online', runSync);
     document.addEventListener('visibilitychange', onVisible);
     const iv = window.setInterval(() => document.visibilityState === 'visible' && runSync(), POLL_MS);

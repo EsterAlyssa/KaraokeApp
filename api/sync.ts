@@ -8,8 +8,10 @@
 // File nel Blob:
 //   karaoke/groups.json            i gruppi: { groups: [{ id, name, codeHash, folder?, members }] }
 //                                  codeHash = SHA-256 della chiave normalizzata (npm run group-hash -- "chiave")
-//   <folder>/songs.json            canzoni del gruppo (folder di base: karaoke/groups/<id>)
-//   <folder>/night.json            serata condivisa del gruppo
+//   <folder>/state.json            canzoni + serata del gruppo in un solo file: { songs, night }
+//                                  (folder di base: karaoke/groups/<id>). Un file solo = metà delle letture e
+//                                  delle scritture: il piano gratuito di Vercel Blob ha 2.000 scritture al mese.
+//   <folder>/songs.json, night.json  formato di prima del 2026-12-07: letti solo se state.json non c'è ancora.
 // Il gruppo "famiglia" usa folder "karaoke" (i file di prima dei gruppi, nessuna migrazione).
 //
 // Variabili d'ambiente su Vercel:
@@ -20,7 +22,7 @@ import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
 import { FAMILY_GROUP_ID, isGroupId, isMember, type GroupInfo } from '../src/lib/group.js';
 // Estensione .js obbligatoria: sul server Node risolve gli import ESM alla lettera.
 import { mergeSongs, sameSongs } from '../src/lib/merge.js';
-import { isNight, mergeNight, nightSignature, type NightState } from '../src/lib/night.js';
+import { isNight, mergeNight, nightSyncSignature, type NightState } from '../src/lib/night.js';
 import { PEOPLE, type Song } from '../src/lib/types.js';
 
 const GROUPS_PATH = 'karaoke/groups.json';
@@ -75,14 +77,23 @@ const validGroup = (g: StoredGroup) =>
  * Trova il gruppo della chiave. Se la chiave è FAMILY_CODE e il gruppo "famiglia" non c'è ancora
  * (o la chiave su Vercel è cambiata), lo crea/aggiorna in groups.json.
  */
+/** groups.json cambia quasi mai: lo tengo in memoria qualche minuto (meno letture sul Blob). */
+const GROUPS_TTL_MS = 10 * 60_000;
+let groupsCache: { groups: StoredGroup[]; at: number } | null = null;
+
 async function findGroup(code: string): Promise<StoredGroup | 'not_configured' | null> {
   const hash = await hashCode(code);
+  if (groupsCache && Date.now() - groupsCache.at < GROUPS_TTL_MS) {
+    const hit = groupsCache.groups.find((g) => g.codeHash === hash);
+    if (hit) return hit;
+  }
   const { value, etag } = await readDoc<GroupsDoc>(GROUPS_PATH);
   const groups = (Array.isArray(value?.groups) ? value.groups : []).filter((g) => {
     if (validGroup(g)) return true;
     console.error('[sync] gruppo non valido in groups.json', JSON.stringify(g).slice(0, 200));
     return false;
   });
+  groupsCache = { groups, at: Date.now() };
   const found = groups.find((g) => g.codeHash === hash);
   if (found) return found;
 
@@ -95,6 +106,7 @@ async function findGroup(code: string): Promise<StoredGroup | 'not_configured' |
     ? { ...old, codeHash: hash }
     : { id: FAMILY_GROUP_ID, name: 'Famiglia', codeHash: hash, folder: 'karaoke', members: PEOPLE };
   try {
+    groupsCache = null;
     await writeDoc(GROUPS_PATH, { groups: [...groups.filter((g) => g !== old), family] }, etag);
     console.warn(`[sync] gruppo "${FAMILY_GROUP_ID}" ${old ? 'aggiornato con la nuova chiave' : 'creato'}`);
   } catch (e) {
@@ -120,21 +132,48 @@ async function writeDoc(path: string, value: unknown, etag: string | null) {
   });
 }
 
+interface State {
+  songs: Song[];
+  night: NightState | null;
+}
+
+/** Canzoni e serata salvate. Se state.json non c'è ancora, le prendo dai due file di prima. */
+async function readState(folder: string): Promise<{ value: State | null; etag: string | null }> {
+  const r = await readDoc<State>(`${folder}/state.json`);
+  if (r.value) return r;
+  const [songs, night] = await Promise.all([
+    readDoc<Song[]>(`${folder}/songs.json`),
+    readDoc<NightState>(`${folder}/night.json`),
+  ]);
+  if (!songs.value && !night.value) return { value: null, etag: null };
+  console.warn(`[sync] ${folder}: state.json creato dai file di prima`);
+  return { value: { songs: songs.value ?? [], night: night.value }, etag: null };
+}
+
+function mergeState(stored: State, incoming: State): State {
+  return {
+    songs: mergeSongs(stored.songs, incoming.songs),
+    night: stored.night && incoming.night ? mergeNight(stored.night, incoming.night) : (incoming.night ?? stored.night),
+  };
+}
+
+/** Uguali per la sync: il solo numero di pescate non vale un salvataggio (viaggia con la prossima modifica). */
+const sameState = (a: State, b: State) =>
+  sameSongs(a.songs, b.songs) &&
+  (a.night && b.night ? nightSyncSignature(a.night) === nightSyncSignature(b.night) : a.night === b.night);
+
 /**
- * Legge il documento, lo unisce con quello del telefono e lo salva solo se è cambiato.
+ * Legge, unisce con quello del telefono e salva solo se è cambiato qualcosa.
  * Scrittura "ottimistica": se l'altro telefono ha salvato nel frattempo, rilegge e riunisce.
  */
-async function syncDoc<T>(
-  path: string,
-  incoming: T,
-  merge: (stored: T, incoming: T) => T,
-  same: (a: T, b: T) => boolean,
-): Promise<T> {
+async function syncState(folder: string, incoming: State): Promise<State> {
+  const path = `${folder}/state.json`;
   for (let i = 0; i < MAX_TRIES; i++) {
-    const { value: stored, etag } = await readDoc<T>(path);
-    const merged = stored == null ? incoming : merge(stored, incoming);
-    if (stored != null && etag && same(stored, merged)) return merged;
+    const { value: stored, etag } = await readState(folder);
+    const merged = stored == null ? incoming : mergeState(stored, incoming);
+    if (stored != null && etag && sameState(stored, merged)) return merged;
     try {
+      // Senza etag (file nuovo): ifMatch non si può usare, salvo e basta.
       await writeDoc(path, merged, etag);
       return merged;
     } catch (e) {
@@ -147,8 +186,8 @@ async function syncDoc<T>(
   }
   // Ultima spiaggia: rileggo, riunisco e salvo senza controllo (con due telefoni il rischio è minimo).
   console.warn(`[sync] ${path}: ETag sempre diverso, salvo senza controllo`);
-  const { value: stored } = await readDoc<T>(path);
-  const merged = stored == null ? incoming : merge(stored, incoming);
+  const { value: stored } = await readState(folder);
+  const merged = stored == null ? incoming : mergeState(stored, incoming);
   await writeDoc(path, merged, null);
   return merged;
 }
@@ -193,13 +232,10 @@ export async function POST(request: Request) {
   }
 
   try {
-    const folder = folderOf(group);
-    const [mergedSongs, mergedNight] = await Promise.all([
-      syncDoc(`${folder}/songs.json`, songs, mergeSongs, sameSongs),
-      night
-        ? syncDoc(`${folder}/night.json`, night, mergeNight, (a, b) => nightSignature(a) === nightSignature(b))
-        : null,
-    ]);
+    const merged = await syncState(folderOf(group), { songs, night });
+    const mergedSongs = merged.songs;
+    // Alle versioni vecchie dell'app (senza serata) non rimando la serata, come prima.
+    const mergedNight = night ? merged.night : null;
     const g = publicGroup(group);
     return json(mergedNight ? { songs: mergedSongs, night: mergedNight, group: g } : { songs: mergedSongs, group: g });
   } catch (e) {

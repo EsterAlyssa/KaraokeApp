@@ -339,6 +339,13 @@ const liveSig = (l: LiveNight | null | undefined) =>
   l ? [l.id, l.infoAt, sungSig(l), Object.entries(l.later).map(([k, m]) => `${k}${m.at}${m.on}`).sort()] : null;
 
 /** Firma della serata: cambia solo se cambia qualcosa che conta. */
+/**
+ * Firma per decidere se sincronizzare/salvare: come nightSignature ma senza il numero di pescate.
+ * Pescare da sola non fa partire la sync (ogni salvataggio sul Blob consuma il limite gratuito):
+ * il contatore viaggia insieme alla prossima modifica vera.
+ */
+export const nightSyncSignature = (n: NightState) => nightSignature({ ...n, draws: 0 });
+
 export const nightSignature = (n: NightState) =>
   JSON.stringify([
     n.date,
