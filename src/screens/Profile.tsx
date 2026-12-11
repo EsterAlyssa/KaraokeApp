@@ -208,6 +208,8 @@ export function NightDetail(props: {
   night: LiveNight | PastNight;
   live: boolean;
   members: Member[];
+  /** Tutte le canzoni: titolo e artista delle cantate si leggono da qui, così una correzione si vede subito. */
+  allSongs: Song[];
   onBack: () => void;
   /** Solo per la serata in corso: apre il foglio per segnare una canzone cantata a mano. */
   onAddSung?: () => void;
@@ -223,7 +225,13 @@ export function NightDetail(props: {
   const { night: n, members } = props;
   const [asking, setAsking] = useState<string | null>(null);
   const [askDelete, setAskDelete] = useState(false);
-  const songs = sungList(n);
+  // Titolo e artista attuali della canzone (corretti in Modifica); la copia nella serata resta per le canzoni
+  // che non ci sono più.
+  const byId = new Map(props.allSongs.map((x) => [x.id, x]));
+  const songs = sungList(n).map((e) => {
+    const cur = byId.get(e.id);
+    return cur ? { ...e, title: cur.title, artist: cur.artist } : e;
+  });
   const who = singersOf(n, members);
   const past = n as PastNight;
   const when = props.live

@@ -92,6 +92,9 @@ input::placeholder {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  /* clip (non solo hidden): niente può far scorrere l'app, nemmeno scrollIntoView della guida.
+     Con hidden la guida la spostava in su di 20px e i bottoni in alto restavano tagliati (2026-12-11). */
+  overflow: clip;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) var(--safe-bottom) env(safe-area-inset-left);
   transition: background 0.3s ease, color 0.3s ease;
 }
@@ -908,6 +911,7 @@ input::placeholder {
 html,
 body {
   overflow: hidden;
+  overflow: clip;
   overscroll-behavior: none;
 }
 .app {

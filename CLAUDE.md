@@ -138,7 +138,9 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
     `sung` può avere `removed: ms` (canzone tolta perché segnata per sbaglio): resta nel file perché la
     sync non la faccia ricomparire; `sungList`/`sungCount` la saltano.
     `history` = **registro** delle serate chiuse (stessa forma senza `later`, più `closedAt` e `auto`).
-    Titolo/artista/tonalità sono copiati in `sung`: il registro resta leggibile anche se la canzone cambia.
+    Titolo/artista/tonalità sono copiati in `sung`, ma il dettaglio serata mostra **titolo e artista attuali**
+    della canzone (una correzione in Modifica si vede subito, richiesta di Ester 2026-12-11); la copia serve
+    solo se la canzone non c'è più. La tonalità resta quella di quella sera.
   - Inizia e Chiudi serata azzerano le canzoni viste (si riparte con tutte). Una serata dimenticata
     aperta si chiude da sola il mezzogiorno dopo (`expireLive`, `auto: true`), uguale su tutti i telefoni.
   - Unione: stesso giorno → canzoni viste sommate (tranne quelle prima dell'ultimo `resetAt`), pescate =
@@ -295,7 +297,8 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   rigenerano con `npm run icons` (`pwa-assets.config.mjs`: sfondo verde acqua fino ai bordi per iPhone e
   Android maskable). In `design/icone/` ci sono anche le proposte scartate (a-microfono, b-due-voci, c-dado).
 - Mobile first, target touch ≥ 44px, testi accessibili (contrasto ≥ 4.5:1).
-- **Layout fisso allo schermo:** la pagina non scorre mai (`html, body { overflow: hidden }`,
+- **Layout fisso allo schermo:** la pagina non scorre mai (`html, body` e `.app` con `overflow: clip`: con solo `hidden`
+  lo `scrollIntoView` della guida spostava in su l'app di 20px e i bottoni in alto restavano tagliati, 2026-12-11;
   `.app` alta `100dvh`). La home deve stare sempre tutta in una schermata: le misure usano
   `clamp(min, …dvh, max)` e si stringono sugli schermi bassi (blocco "layout fisso allo schermo"
   in fondo ad `app.css`). Provata a 375×600, 375×667, 390×844. Se si aggiunge qualcosa alla home,
@@ -454,3 +457,5 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - 2026-12-07 — Mail di Vercel: 75% delle 2.000 scritture gratuite del Blob. Sync più parsimoniosa: canzoni e
   serata in un solo file (`state.json`), sync 5 s dopo l'ultima modifica, le pescate da sole non salvano,
   gruppi in memoria sul server. Piano B se non basta: Upstash Redis gratuito.
+- 2026-12-11 — Bottoni in alto tagliati (Profilo): la guida faceva scorrere tutta l'app; ora `overflow: clip`.
+  Nel dettaglio serata titolo e artista delle cantate sono quelli attuali della canzone (correzioni visibili).

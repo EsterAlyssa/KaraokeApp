@@ -770,6 +770,7 @@ export default function App() {
                 night={n}
                 live={!!live}
                 members={members}
+                allSongs={songs}
                 onBack={popOv}
                 onAddSung={live ? () => pushOv('addsung') : undefined}
                 later={
