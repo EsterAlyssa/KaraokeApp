@@ -297,9 +297,10 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   rigenerano con `npm run icons` (`pwa-assets.config.mjs`: sfondo verde acqua fino ai bordi per iPhone e
   Android maskable). In `design/icone/` ci sono anche le proposte scartate (a-microfono, b-due-voci, c-dado).
 - Mobile first, target touch ≥ 44px, testi accessibili (contrasto ≥ 4.5:1).
-- **Layout fisso allo schermo:** la pagina non scorre mai (`html, body` e `.app` con `overflow: clip`: con solo `hidden`
-  lo `scrollIntoView` della guida spostava in su l'app di 20px e i bottoni in alto restavano tagliati, 2026-12-11;
-  `.app` alta `100dvh`). La home deve stare sempre tutta in una schermata: le misure usano
+- **Layout fisso allo schermo:** la pagina non scorre mai (`html, body { overflow: hidden }`,
+  `.app` alta `100dvh`). La guida può spostare l'app per mostrare un elemento (`scrollIntoView`, voluto da
+  Ester), ma **finita la guida la rimette com'era** (`Tour.tsx`): prima restava spostata di 20px e i bottoni
+  in alto erano tagliati (2026-12-11). La home deve stare sempre tutta in una schermata: le misure usano
   `clamp(min, …dvh, max)` e si stringono sugli schermi bassi (blocco "layout fisso allo schermo"
   in fondo ad `app.css`). Provata a 375×600, 375×667, 390×844. Se si aggiunge qualcosa alla home,
   riprovare a 375×600. Lista e moduli scorrono solo al loro interno.
@@ -457,5 +458,6 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - 2026-12-07 — Mail di Vercel: 75% delle 2.000 scritture gratuite del Blob. Sync più parsimoniosa: canzoni e
   serata in un solo file (`state.json`), sync 5 s dopo l'ultima modifica, le pescate da sole non salvano,
   gruppi in memoria sul server. Piano B se non basta: Upstash Redis gratuito.
-- 2026-12-11 — Bottoni in alto tagliati (Profilo): la guida faceva scorrere tutta l'app; ora `overflow: clip`.
+- 2026-12-11 — Bottoni in alto tagliati (Profilo): la guida spostava l'app e non la rimetteva a posto; ora
+  durante la guida si sposta ancora (deciso da Ester), ma alla fine torna com'era.
   Nel dettaglio serata titolo e artista delle cantate sono quelli attuali della canzone (correzioni visibili).

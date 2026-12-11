@@ -101,6 +101,14 @@ export function Tour({ page, steps, onClose }: { page: string; steps: TourStep[]
     nextRef.current?.focus({ preventScroll: true });
   }, [i]);
 
+  // Durante la guida l'app può scorrere per mostrare un elemento (scrollIntoView sposta anche .app, che non
+  // scorre mai da sola): finita la guida la rimetto com'era, sennò i bottoni in alto restavano tagliati (2026-12-11).
+  useEffect(() => {
+    const els = [document.documentElement, document.body, document.querySelector<HTMLElement>('.app')];
+    const before = els.map((el) => el?.scrollTop ?? 0);
+    return () => els.forEach((el, k) => el && (el.scrollTop = before[k]));
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
