@@ -47,13 +47,16 @@ design/                 tema Material e token Penpot (fonte dei colori)
 scripts/gen-theme.mjs   design/material-theme.json -> src/styles/theme.css  (npm run theme)
 scripts/notion-import.mjs  liste Notion -> src/data/seed.json             (npm run seed)
 public/                 favicon.svg + icone PWA generate (npm run icons)
-api/sync.ts             funzione Vercel POST /api/sync (trova il gruppo della chiave, unisce e salva su Vercel Blob)
+api/sync.ts             funzione Vercel POST /api/sync (trova il gruppo della chiave, unisce e salva)
+api/family.ts           funzione Vercel POST /api/family ("Crea la tua famiglia": crea un gruppo nuovo)
+api/_store.ts           dove si salvano i documenti: Upstash Redis se collegato, altrimenti Vercel Blob
+api/_groups.ts          lettura di karaoke/groups.json, impronta della chiave (usati da sync e family)
 scripts/group-hash.mjs  impronta di una chiave per groups.json            (npm run group-hash -- "chiave")
 src/lib/                types, group (gruppo di famiglia), people (chi canta: regole, conversione dal formato vecchio),
                         format, draw (pesca), storage,
                         merge (unione canzoni) e night (serata + sua unione), usati da app e server,
                         sync (chiamate a /api/sync)
-src/screens/            Home (Pesca + Le canzoni), Night (pesca in serata: filtri), Draw (schede), SongList, AddSong, SyncSettings,
+src/screens/            Home (Pesca + Le canzoni), Night (pesca in serata: filtri), Draw (schede), SongList, AddSong, SyncSettings, CreateFamily,
                         Profile (profilo, dettaglio serata, fogli Inizia/Chiudi serata)
 src/components/         Icon, Chip, TopBar, Tour (guida)
 src/styles/             theme.css (GENERATO, non toccare) + app.css
@@ -80,6 +83,15 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   - `members` = **i nomi nelle bolle della home** (`[{ id, name, ini?, solo? }]`, es. `solo: "da sola"`).
     Per ora si cambiano **a mano** nel file `karaoke/groups.json` (dal pannello Blob di Vercel); niente
     pagine di gestione. Gli `id` dei componenti sono quelli usati in `people`/`solo` delle canzoni.
+  - **Crea la tua famiglia** (2026-12-12, richiesta di Ester): da *Chiave di famiglia* (solo se il telefono non ha
+    ancora un gruppo) → schermata `CreateFamily`: nome della famiglia, chiave (almeno 6 caratteri, con occhietto),
+    componenti (da 1 a 10 nomi, il primo = "chi sono io"). `POST /api/family` crea il gruppo in `groups.json`
+    (id = nome + 4 caratteri a caso, es. `famiglia-rossi-9lq3`; id dei componenti = nome senza accenti), rifiuta
+    una chiave già usata (anche `FAMILY_CODE`) e nomi doppi. La famiglia nuova parte **senza canzoni**.
+    Variabili facoltative su Vercel: **`INVITE_CODE`** (se c'è, serve il codice d'invito: il campo compare
+    nell'app solo quando il server lo chiede) e **`NOTIFY_URL`** (argomento ntfy, es. `https://ntfy.sh/<nome
+    segreto>`: a ogni famiglia nuova arriva una notifica sull'app ntfy di Ester con nome e numero di persone,
+    mai la chiave). Gestire i componenti dopo: ancora a mano in `groups.json`.
   - Nuovo gruppo a mano: `npm run group-hash -- "chiave"` e aggiungere `{ id, name, codeHash, members }`.
   - Telefono: il gruppo detto dal server è in `karaoke.group.v1` (serve offline). Cambiando chiave, le
     canzoni spariscono finché il server non dice di che gruppo è (così non finiscono in un altro gruppo);
@@ -92,15 +104,22 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   Canzoni già cantate/modificate: si aggiungono solo cantanti/mood nuovi; titolo, tonalità, date e
   gradimento del telefono non vengono toccati.
 - **Sync tra i telefoni:**
-  - Server: `api/sync.ts` su Vercel. Nel Blob store **privato** `karaoke-canzoni` (team
-    esteralyssas-projects, regione iad1) salva **un solo file** per gruppo: `<folder>/state.json` =
+  - **Dove si salva** (`api/_store.ts`, 2026-12-12): **Upstash Redis** gratuito (~500.000 operazioni al mese),
+    collegato dal Marketplace di Vercel (variabili `KV_REST_API_URL` + `KV_REST_API_TOKEN`, oppure
+    `UPSTASH_REDIS_REST_URL`/`_TOKEN`). Stessi nomi di prima come chiavi Redis; versione in `<chiave>:v` e
+    scrittura "solo se la versione è quella letta" con uno script Lua (al posto dell'ETag del Blob). Se Upstash
+    non è collegato si usa ancora il Blob. Passaggio senza perdite: un documento che in Redis non c'è si legge
+    dal Blob e alla prima scrittura finisce in Redis (serve che `BLOB_READ_WRITE_TOKEN` resti finché tutti i
+    gruppi sono passati; poi il Blob si può scollegare).
+  - Server: `api/sync.ts` su Vercel. Prima di Upstash, nel Blob store **privato** `karaoke-canzoni` (team
+    esteralyssas-projects, regione iad1); **un solo documento** per gruppo: `<folder>/state.json` =
     `{ songs, night }` (dal 2026-12-07; prima erano `songs.json` e `night.json`, letti solo se `state.json`
     manca e poi non più aggiornati). Variabile `BLOB_READ_WRITE_TOKEN` creata da Vercel.
   - **Limite gratuito (Hobby) del Blob:** 2.000 scritture ("Advanced Operations") al mese, più le letture
     ("Simple Operations"). Il 2026-12-07 era al 75%. Per risparmiare: un file solo, si salva solo se cambia
     qualcosa, il **solo numero di pescate** non fa partire la sync né salva (`nightSyncSignature`: viaggia
-    con la modifica dopo), `groups.json` resta in memoria sul server 10 minuti. Se non basta: passare a
-    **Upstash Redis** gratuito dal Marketplace di Vercel (deciso con Ester).
+    con la modifica dopo), `groups.json` resta in memoria sul server 10 minuti. Dal 2026-12-12 si passa a
+    **Upstash Redis** (vedi sopra), anche per reggere più famiglie.
   - Richiesta: `{ code, songs, night? }` → risposta `{ songs, night?, group }` (la serata è facoltativa
     per compatibilità con versioni vecchie dell'app; `group` = `{ id, name, members }`).
   - Protezione: campo `code` nel corpo JSON (la "chiave di famiglia") confrontato con le impronte in
@@ -325,7 +344,9 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - [x] Modificare una canzone dalla lista.
 - [x] Canzoni legate al gruppo di famiglia (id), nessuna canzone senza chiave, occhietto sulla chiave,
       bollini dai componenti del gruppo (2026-11-29).
-- [ ] Pagine per gestire il gruppo (componenti, nuovi gruppi): per ora a mano in `karaoke/groups.json`.
+- [x] Crea la tua famiglia dall'app, con codice d'invito facoltativo e notifica a Ester (2026-12-12).
+- [ ] Collegare Upstash su Vercel (Ester) e, per le notifiche, `NOTIFY_URL` + app ntfy.
+- [ ] Pagine per cambiare i componenti di un gruppo: per ora a mano in `karaoke/groups.json`.
 - [ ] Eliminare una canzone (con la sync serve una "lapide": segnarla come eliminata, non toglierla).
 - [x] Sync verificata tra i due telefoni (2026-11-27): pallino verde.
 - [ ] Assegnare i mood alle canzoni importate (da Notion arriva solo "Di gruppo").
@@ -461,3 +482,8 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - 2026-12-11 — Bottoni in alto tagliati (Profilo): la guida spostava l'app e non la rimetteva a posto; ora
   durante la guida si sposta ancora (deciso da Ester), ma alla fine torna com'era.
   Nel dettaglio serata titolo e artista delle cantate sono quelli attuali della canzone (correzioni visibili).
+- 2026-12-12 — **Altre famiglie** (richiesta di Ester): "Crea la tua famiglia" nell'app (nome, chiave, componenti;
+  ogni famiglia con dati suoi, parte senza canzoni), codice d'invito facoltativo (`INVITE_CODE`), notifica a Ester
+  a ogni famiglia nuova (ntfy, `NOTIFY_URL`). Un solo database con i dati separati per famiglia (scartato un
+  database per famiglia: i limiti gratuiti sono per account e ogni famiglia andrebbe collegata a mano). Il
+  magazzino passa a **Upstash Redis** gratuito (Blob come riserva e fonte del passaggio).

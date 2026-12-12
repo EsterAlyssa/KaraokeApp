@@ -1,11 +1,11 @@
 // Funzione Vercel: POST /api/sync
 // Il telefono manda la chiave di famiglia, le sue canzoni (e la serata). Il server trova il gruppo
-// della chiave, unisce con le canzoni salvate PER QUEL GRUPPO (Vercel Blob privato "karaoke-canzoni")
-// e restituisce il risultato unito, insieme al gruppo (id, nome, componenti).
+// della chiave, unisce con le canzoni salvate PER QUEL GRUPPO e restituisce il risultato unito, insieme al
+// gruppo (id, nome, componenti). Dove si salva: Upstash Redis se collegato, altrimenti Vercel Blob (api/_store.ts).
 //
 // Corpo: { code, songs: Song[], night?: NightState }   ->   { songs, night?, group }
 //
-// File nel Blob:
+// Documenti (chiavi in Redis o file nel Blob, stessi nomi):
 //   karaoke/groups.json            i gruppi: { groups: [{ id, name, codeHash, folder?, members }] }
 //                                  codeHash = SHA-256 della chiave normalizzata (npm run group-hash -- "chiave")
 //   <folder>/state.json            canzoni + serata del gruppo in un solo file: { songs, night }
@@ -15,30 +15,19 @@
 // Il gruppo "famiglia" usa folder "karaoke" (i file di prima dei gruppi, nessuna migrazione).
 //
 // Variabili d'ambiente su Vercel:
-//   BLOB_READ_WRITE_TOKEN  creata da Vercel collegando lo store Blob al progetto
+//   KV_REST_API_URL/TOKEN  create da Vercel collegando Upstash Redis dal Marketplace (vedi api/_store.ts)
+//   BLOB_READ_WRITE_TOKEN  creata da Vercel collegando lo store Blob al progetto (magazzino di prima)
 //   FAMILY_CODE            la chiave di famiglia scelta da Ester (da impostare a mano): se groups.json non ha
 //                          il gruppo "famiglia", il server lo crea con questa chiave e i 4 componenti di base.
-import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
-import { FAMILY_GROUP_ID, isGroupId, isMember, type GroupInfo } from '../src/lib/group.js';
+import { FAMILY_GROUP_ID } from '../src/lib/group.js';
 // Estensione .js obbligatoria: sul server Node risolve gli import ESM alla lettera.
 import { mergeSongs, sameSongs } from '../src/lib/merge.js';
 import { isNight, mergeNight, nightSyncSignature, type NightState } from '../src/lib/night.js';
 import { PEOPLE, type Song } from '../src/lib/types.js';
+import { folderOf, GROUPS_PATH, hashCode, norm, publicGroup, readGroups, type StoredGroup } from './_groups.js';
+import { readDoc, StaleError, storeName, writeDoc } from './_store.js';
 
-const GROUPS_PATH = 'karaoke/groups.json';
 const MAX_TRIES = 4;
-
-interface StoredGroup extends GroupInfo {
-  codeHash: string;
-  /** Cartella del Blob con canzoni e serata del gruppo. Di base karaoke/groups/<id>. */
-  folder?: string;
-}
-interface GroupsDoc {
-  groups: StoredGroup[];
-}
-
-const folderOf = (g: StoredGroup) => g.folder || `karaoke/groups/${g.id}`;
-const publicGroup = (g: StoredGroup): GroupInfo => ({ id: g.id, name: g.name, members: g.members });
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -61,23 +50,11 @@ function isSong(x: unknown): x is Song {
   );
 }
 
-/** Confronto tollerante: spazi ai lati, maiuscole e accenti scritti in modi diversi non contano. */
-const norm = (s: string) => s.normalize('NFC').trim().toLowerCase();
-
-/** La chiave non si salva mai in chiaro: nel Blob c'è solo la sua impronta SHA-256. */
-async function hashCode(code: string): Promise<string> {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(norm(code)));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-const validGroup = (g: StoredGroup) =>
-  !!g && isGroupId(g.id) && typeof g.codeHash === 'string' && Array.isArray(g.members) && g.members.every(isMember);
-
 /**
  * Trova il gruppo della chiave. Se la chiave è FAMILY_CODE e il gruppo "famiglia" non c'è ancora
  * (o la chiave su Vercel è cambiata), lo crea/aggiorna in groups.json.
  */
-/** groups.json cambia quasi mai: lo tengo in memoria qualche minuto (meno letture sul Blob). */
+/** groups.json cambia quasi mai: lo tengo in memoria qualche minuto (meno letture). */
 const GROUPS_TTL_MS = 10 * 60_000;
 let groupsCache: { groups: StoredGroup[]; at: number } | null = null;
 
@@ -87,12 +64,7 @@ async function findGroup(code: string): Promise<StoredGroup | 'not_configured' |
     const hit = groupsCache.groups.find((g) => g.codeHash === hash);
     if (hit) return hit;
   }
-  const { value, etag } = await readDoc<GroupsDoc>(GROUPS_PATH);
-  const groups = (Array.isArray(value?.groups) ? value.groups : []).filter((g) => {
-    if (validGroup(g)) return true;
-    console.error('[sync] gruppo non valido in groups.json', JSON.stringify(g).slice(0, 200));
-    return false;
-  });
+  const { groups, etag } = await readGroups();
   groupsCache = { groups, at: Date.now() };
   const found = groups.find((g) => g.codeHash === hash);
   if (found) return found;
@@ -114,22 +86,6 @@ async function findGroup(code: string): Promise<StoredGroup | 'not_configured' |
     console.warn('[sync] groups.json non salvato', e);
   }
   return family;
-}
-
-async function readDoc<T>(path: string): Promise<{ value: T | null; etag: string | null }> {
-  const r = await get(path, { access: 'private', useCache: false });
-  if (!r || r.statusCode !== 200 || !r.stream) return { value: null, etag: null };
-  return { value: JSON.parse(await new Response(r.stream).text()) as T, etag: r.blob.etag };
-}
-
-async function writeDoc(path: string, value: unknown, etag: string | null) {
-  await put(path, JSON.stringify(value), {
-    access: 'private',
-    contentType: 'application/json',
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    ...(etag ? { ifMatch: etag } : {}),
-  });
 }
 
 interface State {
@@ -177,7 +133,7 @@ async function syncState(folder: string, incoming: State): Promise<State> {
       await writeDoc(path, merged, etag);
       return merged;
     } catch (e) {
-      if (e instanceof BlobPreconditionFailedError) {
+      if (e instanceof StaleError) {
         console.warn(`[sync] ${path}: ETag cambiato (tentativo ${i + 1}), rileggo e riunisco`);
         continue;
       }
@@ -239,7 +195,7 @@ export async function POST(request: Request) {
     const g = publicGroup(group);
     return json(mergedNight ? { songs: mergedSongs, night: mergedNight, group: g } : { songs: mergedSongs, group: g });
   } catch (e) {
-    console.error('[sync] errore di lettura/scrittura del Blob', e);
+    console.error(`[sync] errore di lettura/scrittura (${storeName})`, e);
     return json({ error: 'storage', detail: String((e as Error)?.message ?? e).slice(0, 200) }, 500);
   }
 }

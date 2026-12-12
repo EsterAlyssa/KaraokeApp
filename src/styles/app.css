@@ -1024,6 +1024,46 @@ body {
   color: var(--ink);
   cursor: pointer;
 }
+/* Crea la tua famiglia */
+fieldset.field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+fieldset.field > legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.family-hint {
+  font-weight: 400;
+}
+.family-member {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.family-member input {
+  flex: 1;
+  min-width: 0;
+}
+.family-member .sung__x {
+  margin-right: 0;
+}
+.family-error {
+  margin: 0;
+}
+.new-family {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.new-family p {
+  margin: 0;
+}
 .secret__eye:focus-visible {
   outline: 2px solid var(--primary, currentColor);
   outline-offset: 2px;

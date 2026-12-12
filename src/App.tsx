@@ -61,12 +61,13 @@ import { Draw, type DrawPhase } from './screens/Draw';
 import { SongList, type ListView } from './screens/SongList';
 import { AddSong } from './screens/AddSong';
 import { SyncSettings } from './screens/SyncSettings';
+import { CreateFamily } from './screens/CreateFamily';
 import { AddSungSheet, CloseSheet, NightDetail, Profile, StartSheet } from './screens/Profile';
 
 /** Id del componente che può eliminare serate e canzoni cantate. */
 const ADMIN_ID = 'ester';
 
-type Screen = 'home' | 'serata' | 'draw' | 'list' | 'add' | 'edit' | 'sync';
+type Screen = 'home' | 'serata' | 'draw' | 'list' | 'add' | 'edit' | 'sync' | 'family';
 
 /** Pannelli sopra la home: profilo, dettaglio di una serata, fogli Inizia/Chiudi serata. */
 type Overlay = 'profile' | 'detail' | 'start' | 'close' | 'addsung';
@@ -569,7 +570,9 @@ export default function App() {
                     ? 'song'
                     : screen === 'sync'
                       ? 'sync'
-                      : null;
+                      : screen === 'family'
+                        ? 'family'
+                        : null;
   const [tour, setTour] = useState<{ page: TourPage; steps: TourStep[] } | null>(null);
   const [tourSeen, setTourSeen] = useState<string[]>(loadTourSeen);
   const startTour = useCallback((page: TourPage) => {
@@ -725,7 +728,20 @@ export default function App() {
           detail={syncDetail}
           onSaveCode={saveCode}
           onSyncNow={runSync}
+          onCreateFamily={() => go('family')}
           onBack={back}
+        />
+      )}
+
+      {screen === 'family' && (
+        <CreateFamily
+          onBack={back}
+          onCreated={(c, g) => {
+            saveCode(c);
+            setMe(g.members[0]?.id ?? null);
+            back(); // torna a "Chiave di famiglia", che mostra il gruppo nuovo appena sincronizzato
+            showToast(`Famiglia «${g.name}» creata!`);
+          }}
         />
       )}
 

@@ -12,6 +12,7 @@ export function SyncSettings({
   detail,
   onSaveCode,
   onSyncNow,
+  onCreateFamily,
   onBack,
 }: {
   code: string;
@@ -23,6 +24,8 @@ export function SyncSettings({
   detail: string;
   onSaveCode: (code: string) => void;
   onSyncNow: () => void;
+  /** Apre "Crea la tua famiglia". */
+  onCreateFamily: () => void;
   onBack: () => void;
 }) {
   const [value, setValue] = useState(code);
@@ -103,6 +106,16 @@ export function SyncSettings({
           <button type="button" className="btn-glass" onClick={onSyncNow}>
             Sincronizza ora
           </button>
+        )}
+
+        {!group && (
+          <div className="new-family">
+            <p className="muted body">Non avete ancora una chiave?</p>
+            <button type="button" className="btn-glass" onClick={onCreateFamily}>
+              <Icon name="group" size={22} />
+              Crea la tua famiglia
+            </button>
+          </div>
         )}
       </form>
     </main>

@@ -96,3 +96,25 @@ export const statusText: Record<SyncStatus, string> = {
   not_configured: 'Sync non ancora attivata sul server',
   error: 'Sync non riuscita, riprovo tra poco',
 };
+
+/** "Crea la tua famiglia": chiede al server di creare il gruppo (vedi api/family.ts). */
+export async function createFamily(data: {
+  name: string;
+  code: string;
+  members: string[];
+  invite: string;
+}): Promise<{ group?: GroupInfo; error?: string; detail?: string }> {
+  if (!navigator.onLine) return { error: 'offline' };
+  try {
+    const r = await fetch('/api/family', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const body = (await r.json().catch(() => ({}))) as { group?: unknown; error?: string; detail?: string };
+    if (r.ok && isGroupInfo(body.group)) return { group: body.group };
+    return { error: body.error, detail: body.error ? undefined : String(r.status) };
+  } catch (e) {
+    return navigator.onLine ? { error: undefined, detail: String((e as Error)?.message ?? e) } : { error: 'offline' };
+  }
+}

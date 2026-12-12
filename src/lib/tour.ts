@@ -4,7 +4,7 @@
 // c'è (es. nessuna canzone per dopo) vengono saltati.
 
 export type TourPage =
-  | 'home' | 'serata' | 'draw' | 'list' | 'song' | 'sync' | 'profile' | 'detail' | 'start' | 'close' | 'addsung';
+  | 'home' | 'serata' | 'draw' | 'list' | 'song' | 'sync' | 'family' | 'profile' | 'detail' | 'start' | 'close' | 'addsung';
 
 export type TourStep = { sel?: string; title: string; text: string };
 
@@ -208,6 +208,23 @@ export const TOURS: Record<TourPage, TourStep[]> = {
       sel: '.sync-status',
       title: 'Sincronizzazione',
       text: 'Pallino verde: tutti i telefoni sono allineati. Funziona anche senza rete e si allinea dopo.',
+    },
+  ],
+  family: [
+    {
+      sel: '.family-name',
+      title: 'Il nome della famiglia',
+      text: 'Si vede nella chiave di famiglia e nel profilo.',
+    },
+    {
+      sel: '.family-key',
+      title: 'La vostra chiave',
+      text: 'Inventatela voi: è quella che scriverete su tutti i telefoni della famiglia.',
+    },
+    {
+      sel: '.family-members',
+      title: 'Chi canta',
+      text: 'Un nome per ogni persona. Il primo sei tu. Diventano i bollini «Chi canta?».',
     },
   ],
   profile: [
