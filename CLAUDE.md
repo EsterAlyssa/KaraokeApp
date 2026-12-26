@@ -132,7 +132,8 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   - Errori: il server scrive `[sync] …` nei log Vercel (Hobby li tiene 1 ora); la schermata
     Sincronizza mostra "Dettaglio: <status> <errore>". Se l'ETag non torna dopo 4 tentativi,
     il server rilegge, riunisce e salva senza controllo.
-  - Unione: canzone per canzone vince la modifica più recente (`updatedAt`); le canzoni nuove
+  - Unione: una canzone eliminata (`removed`) resta eliminata anche se l'altro telefono l'ha modificata dopo;
+    per il resto, canzone per canzone vince la modifica più recente (`updatedAt`); le canzoni nuove
     si sommano. Scrittura con `ifMatch` (ETag): se l'altro telefono ha salvato nel frattempo,
     il server rilegge e riunisce (fino a 4 tentativi).
   - Quando: dopo ogni modifica (5 s di attesa, `SYNC_DELAY_MS`: i tocchi ravvicinati = un salvataggio), uscendo dall'app se c'è una modifica in attesa, all'apertura, al ritorno della rete,
@@ -172,6 +173,15 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
     (codice nuovo) non li perde mai. Il vecchio formato (`seen` come elenco) viene convertito all'apertura.
   - La canzone mostrata sulla card non è condivisa: ogni telefono pesca la sua.
 - **Chi sono io** (`karaoke.me.v1`): scelto nel Profilo toccando il proprio nome; solo su questo telefono.
+- **Eliminare una canzone** (richiesta di Ester, 2026-12-26): *Elimina la canzone* in fondo a Modifica canzone, con
+  conferma, vale per tutto il gruppo. Resta salvata come lapide (`removed`): in App.tsx `allSongs` = tutte (sync e
+  salvataggio), `songs` = solo quelle vive (schermate e pesca). Le serate passate la mostrano ancora. Non si
+  recupera: si riaggiunge a mano. Nella famiglia la vede **solo Ester** (come per le serate; scelta di Claude per
+  coerenza, da confermare); nelle famiglie senza Ester la vedono tutti.
+- **Doppioni** (richiesta di Ester, 2026-12-26; `src/lib/duplicates.ts`): in Nuova canzone, e in Modifica se cambiano
+  titolo o artista, senza contare maiuscole, accenti e punteggiatura. Stesso titolo e artista → "C'è già in lista",
+  non si salva, *Apri quella*. Stesso titolo con artista diverso o mancante, o titolo quasi uguale dello stesso
+  artista → "Forse c'è già", si può dire *È un'altra canzone* e salvare.
 - **Solo Ester** (decisione di Ester, 2026-12-06; `ADMIN_ID = 'ester'` in App.tsx, cioè chi ha scelto «Ester»
   in «Chi sei?»): può **eliminare una serata** del registro (bottone *Elimina la serata* nel dettaglio di una
   serata chiusa, con conferma) e **togliere canzoni cantate** (la × nel dettaglio serata). Gli altri non vedono
@@ -276,6 +286,7 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   lastSung, // data ultima volta cantata 'YYYY-MM-DD', null = mai cantata
   score,    // gradimento: +1 quando si canta, −1 quando si scarta
   updatedAt } // ms dell'ultima modifica (0/assente = mai toccata); decide chi vince nella sync
+  removed,  // ms, solo se eliminata (lapide): non si mostra e non torna con la sync
 ```
 
 ## Regole di pesca (decise)
@@ -347,7 +358,7 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
 - [x] Crea la tua famiglia dall'app, con codice d'invito facoltativo e notifica a Ester (2026-12-12).
 - [ ] Collegare Upstash su Vercel (Ester) e, per le notifiche, `NOTIFY_URL` + app ntfy.
 - [ ] Pagine per cambiare i componenti di un gruppo: per ora a mano in `karaoke/groups.json`.
-- [ ] Eliminare una canzone (con la sync serve una "lapide": segnarla come eliminata, non toglierla).
+- [x] Eliminare una canzone, con lapide per la sync, e controllo dei doppioni (2026-12-26).
 - [x] Sync verificata tra i due telefoni (2026-11-27): pallino verde.
 - [ ] Assegnare i mood alle canzoni importate (da Notion arriva solo "Di gruppo").
 - [ ] Sistemare i refusi nei titoli/artisti presi da Notion (es. "Che to dico a fa",
@@ -487,3 +498,5 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   a ogni famiglia nuova (ntfy, `NOTIFY_URL`). Un solo database con i dati separati per famiglia (scartato un
   database per famiglia: i limiti gratuiti sono per account e ogni famiglia andrebbe collegata a mano). Il
   magazzino passa a **Upstash Redis** gratuito (Blob come riserva e fonte del passaggio).
+- 2026-12-26 — Eliminare una canzone dalla lista (solo Ester, da Modifica canzone) e controllo dei doppioni: bloccati se
+  titolo e artista coincidono, altrimenti solo un avviso (richieste di Ester).

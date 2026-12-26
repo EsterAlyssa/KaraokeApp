@@ -49,6 +49,7 @@ const SEED_VER_KEY = 'karaoke.seedver.v1';
  * - canzoni nuove: aggiunte;
  * - canzoni mai toccate sul telefono (niente `updatedAt`): prendono la versione del seed
  *   (così arrivano anche tonalità e cantanti corretti);
+ * - canzoni eliminate: restano eliminate;
  * - canzoni già cantate/modificate: si aggiungono solo cantanti e mood nuovi
  *   (titolo, tonalità, date e gradimento restano quelli del telefono).
  */
@@ -68,6 +69,7 @@ export function applySeed(stored: Song[], seedSongs: Song[], now = Date.now()): 
       byId.set(s.id, s);
       continue;
     }
+    if (cur.removed) continue; // eliminata: il seed non la riporta
     if (!cur.updatedAt) {
       if (!same(cur, s)) byId.set(s.id, { ...s, lastSung: cur.lastSung, score: cur.score, updatedAt: now });
       continue;
