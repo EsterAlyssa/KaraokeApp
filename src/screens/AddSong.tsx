@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Chip, TopBar } from '../components/Chip';
 import { Icon } from '../components/Icon';
+import { findDuplicate } from '../lib/duplicates';
 import { daysSince, keyText, relDays } from '../lib/format';
 import { withPeople } from '../lib/people';
 import { MOODS, type Member, type MoodId, type PersonId, type Song } from '../lib/types';
@@ -10,18 +11,27 @@ const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !=
 /** Modulo per una canzone: nuova (senza `initial`) o da modificare (con `initial`). */
 export function AddSong({
   initial,
+  songs,
   members,
   defaultPeople,
   onBack,
   onSave,
+  onOpenExisting,
+  onDelete,
 }: {
   initial?: Song;
+  /** Le canzoni già in lista (controllo dei doppioni). */
+  songs: Song[];
   /** Componenti del gruppo di famiglia. */
   members: Member[];
   /** Per una canzone nuova: le persone scelte in home. */
   defaultPeople: PersonId[];
   onBack: () => void;
   onSave: (s: Song) => void;
+  /** Apre la canzone già in lista, dall'avviso del doppione. */
+  onOpenExisting: (id: string) => void;
+  /** Elimina la canzone per tutti (solo in modifica e solo per chi può). */
+  onDelete?: () => void;
 }) {
   const editing = !!initial;
   const [title, setTitle] = useState(initial?.title ?? '');
@@ -36,6 +46,16 @@ export function AddSong({
   const [err, setErr] = useState(false);
   const [peopleErr, setPeopleErr] = useState(false);
 
+  const [askDelete, setAskDelete] = useState(false);
+  /** Doppione possibile che si è detto essere un'altra canzone. */
+  const [notDup, setNotDup] = useState<string | null>(null);
+  const dupRef = useRef<HTMLDivElement>(null);
+
+  // In modifica il controllo serve solo se titolo o artista sono cambiati.
+  const renamed = !initial || title.trim() !== initial.title || artist.trim() !== initial.artist;
+  const found = renamed ? findDuplicate(songs, title, artist, initial?.id) : null;
+  const dup = found && !found.sure && found.song.id === notDup ? null : found;
+
   const togglePerson = (p: PersonId) => {
     const next = toggle(people, p);
     setPeople(next);
@@ -49,6 +69,15 @@ export function AddSong({
     if (!title.trim()) setErr(true);
     if (people.length === 0) setPeopleErr(true);
     if (!title.trim() || people.length === 0) return;
+    if (dup) {
+      // Già in lista (o forse): non salvo, porto in vista l'avviso con le scelte.
+      // Scorre solo il modulo: scrollIntoView sposterebbe tutta l'app, tagliando la barra in alto.
+      const box = dupRef.current;
+      const form = box?.closest('form');
+      if (box && form) form.scrollTop += box.getBoundingClientRect().top - form.getBoundingClientRect().top - 120;
+      dupRef.current?.focus({ preventScroll: true });
+      return;
+    }
     onSave(
       withPeople(
         {
@@ -93,6 +122,24 @@ export function AddSong({
           Artista
           <input type="text" value={artist} onChange={(e) => setArtist(e.target.value)} placeholder="es. Adriano Celentano" />
         </label>
+        {dup && (
+          <div className="dup" ref={dupRef} tabIndex={-1} role="status">
+            <p className="body">
+              <strong>{dup.sure ? 'C’è già in lista' : 'Forse c’è già in lista'}</strong>
+              <br />«{dup.song.title}»{dup.song.artist ? ` · ${dup.song.artist}` : ''} · {keyText(dup.song.key)}
+            </p>
+            <div className="dup__actions">
+              <button type="button" className="sung__btn sung__btn--primary" onClick={() => onOpenExisting(dup.song.id)}>
+                Apri quella
+              </button>
+              {!dup.sure && (
+                <button type="button" className="sung__btn" onClick={() => setNotDup(dup.song.id)}>
+                  È un’altra canzone
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="field">
           <span>Tonalità</span>
@@ -172,6 +219,23 @@ export function AddSong({
         <button type="submit" className="btn-primary">
           {editing ? 'Salva modifiche' : 'Salva canzone'}
         </button>
+        {onDelete &&
+          (askDelete ? (
+            <div className="delete-ask" role="group" aria-label="Eliminare la canzone?">
+              <span className="body">Eliminarla dalla lista, per tutti?</span>
+              <button type="button" className="sung__btn" onClick={() => setAskDelete(false)}>
+                No
+              </button>
+              <button type="button" className="sung__btn sung__btn--danger" onClick={onDelete}>
+                Elimina
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="btn-glass btn-glass--sm btn-danger" onClick={() => setAskDelete(true)}>
+              <Icon name="close" size={22} />
+              Elimina la canzone
+            </button>
+          ))}
       </form>
     </main>
   );

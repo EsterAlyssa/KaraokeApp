@@ -197,6 +197,11 @@ export const TOURS: Record<TourPage, TourStep[]> = {
       title: 'Salva',
       text: 'Le modifiche arrivano anche sugli altri telefoni della famiglia.',
     },
+    {
+      sel: '.btn-danger',
+      title: 'Elimina la canzone',
+      text: 'La toglie dalla lista su tutti i telefoni. Le serate in cui l’avete cantata restano come sono.',
+    },
   ],
   sync: [
     {

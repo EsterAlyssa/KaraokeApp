@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { draw } from './lib/draw';
 import { today } from './lib/format';
 import { mergeSongs } from './lib/merge';
@@ -115,7 +115,10 @@ export default function App() {
   const groupId = group?.id ?? null;
   const members = group?.members ?? [];
   setMembers(members); // per i testi "chi canta" (personName, whoText)
-  const [songs, setSongs] = useState<Song[]>(() => loadSongs(groupId));
+  /** Tutte le canzoni salvate, comprese quelle eliminate ("lapidi", servono alla sync). */
+  const [allSongs, setSongs] = useState<Song[]>(() => loadSongs(groupId));
+  /** Le canzoni da mostrare e pescare. */
+  const songs = useMemo(() => allSongs.filter((s) => !s.removed), [allSongs]);
   const [night, setNight] = useState(() => loadNight(groupId));
   const [screen, setScreen] = useState<Screen>('home');
   const [people, setPeople] = useState<PersonId[]>(() => defaultPeople(members));
@@ -150,8 +153,8 @@ export default function App() {
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(getCode() ? 'syncing' : 'off');
   const [lastSync, setLastSync] = useState<number | null>(null);
   const [syncDetail, setSyncDetail] = useState('');
-  const songsRef = useRef(songs);
-  songsRef.current = songs;
+  const songsRef = useRef(allSongs);
+  songsRef.current = allSongs;
   const nightRef = useRef(night);
   nightRef.current = night;
   const groupRef = useRef(group);
@@ -227,10 +230,10 @@ export default function App() {
   // Dopo ogni modifica locale: sync, con qualche secondo di attesa per raggruppare i tocchi
   // (ogni salvataggio sul Blob conta nel limite gratuito di Vercel).
   useEffect(() => {
-    if (!code || fullSig(songs, night) === syncedSig.current) return;
+    if (!code || fullSig(allSongs, night) === syncedSig.current) return;
     const t = window.setTimeout(runSync, SYNC_DELAY_MS);
     return () => window.clearTimeout(t);
-  }, [songs, night, code, runSync]);
+  }, [allSongs, night, code, runSync]);
 
   // All'apertura, quando torna la rete, quando si torna sull'app, e ogni minuto.
   useEffect(() => {
@@ -262,8 +265,8 @@ export default function App() {
   }, [simple]);
   // Si salva solo dentro un gruppo: senza chiave non c'è niente da salvare.
   useEffect(() => {
-    if (groupId) saveSongs(groupId, songs);
-  }, [groupId, songs]);
+    if (groupId) saveSongs(groupId, allSongs);
+  }, [groupId, allSongs]);
   useEffect(() => {
     if (groupId) saveNight(groupId, night);
   }, [groupId, night]);
@@ -422,8 +425,8 @@ export default function App() {
 
   const sing = () => {
     if (!cur) return;
-    const song = songs.find((s) => s.id === cur);
-    setSongs(songs.map((s) => (s.id === cur ? touch(s, { lastSung: today(), score: s.score + 1 }) : s)));
+    const song = allSongs.find((s) => s.id === cur);
+    setSongs((list) => list.map((s) => (s.id === cur ? touch(s, { lastSung: today(), score: s.score + 1 }) : s)));
     const now = Date.now();
     setNight((x) => {
       const seen = markSeen(x, cur, now);
@@ -436,9 +439,9 @@ export default function App() {
 
   const skip = () => {
     if (!cur) return;
-    const next = songs.map((s) => (s.id === cur ? touch(s, { score: s.score - 1 }) : s));
-    setSongs(next);
-    doDraw(next, markSeen(night, cur));
+    const lower = (list: Song[]) => list.map((s) => (s.id === cur ? touch(s, { score: s.score - 1 }) : s));
+    setSongs(lower);
+    doDraw(lower(songs), markSeen(night, cur));
   };
 
   const later = () => {
@@ -483,7 +486,7 @@ export default function App() {
   const markSungByHand = (id: string, who: PersonId[]) => {
     const song = songs.find((s) => s.id === id);
     if (!song || !night.live) return;
-    setSongs(songs.map((s) => (s.id === id ? touch(s, { lastSung: today(), score: s.score + 1 }) : s)));
+    setSongs((list) => list.map((s) => (s.id === id ? touch(s, { lastSung: today(), score: s.score + 1 }) : s)));
     const now = Date.now();
     setNight((x) => addSung(markSeen(x, id, now), { id, at: now, who, title: song.title, artist: song.artist, key: song.key }));
     showToast(`«${song.title}» segnata tra le cantate`);
@@ -516,10 +519,32 @@ export default function App() {
   };
 
   const editSong = (song: Song) => {
-    setSongs((list) => list.map((s) => (s.id === song.id ? { ...song, updatedAt: Date.now() } : s)));
+    setSongs((list) => list.map((s) => (s.id === song.id ? { ...s, ...song, updatedAt: Date.now() } : s)));
     setFocusId(song.id);
     back();
     showToast(`Modificata: ${song.title}`);
+  };
+
+  /** Elimina una canzone per tutto il gruppo: resta come "lapide" (vedi mergeSongs) e sparisce anche dalle stelle. */
+  const deleteSong = (song: Song) => {
+    setSongs((list) => list.map((s) => (s.id === song.id ? touch(s, { removed: Date.now() }) : s)));
+    setNight((n) => {
+      let x = n;
+      if (laterIds(x).includes(song.id)) x = setLater(x, song.id, false, x.draws);
+      if (nextIds(x).includes(song.id)) x = setNext(x, song.id, false);
+      return x;
+    });
+    setEditId(null);
+    setFocusId(null);
+    back();
+    showToast(`Eliminata: ${song.title}`);
+  };
+
+  /** Dall'avviso "c'è già": apre la canzone che è già in lista al posto del modulo. */
+  const openExisting = (id: string) => {
+    setEditId(id);
+    setFocusId(id);
+    replaceTop('edit');
   };
 
   const saveCode = (c: string) => {
@@ -541,10 +566,20 @@ export default function App() {
     showToast(c ? 'Chiave salvata' : 'Chiave tolta');
   };
 
-  const current = songs.find((s) => s.id === cur) ?? null;
+  const current = allSongs.find((s) => s.id === cur) ?? null;
   const editing = songs.find((s) => s.id === editId) ?? null;
   /** Chi può togliere canzoni cantate ed eliminare serate: solo Ester (scelta in «Chi sei?» del Profilo). */
   const isAdmin = me === ADMIN_ID;
+  /** Eliminare canzoni dalla lista: solo Ester; nelle altre famiglie (dove Ester non c'è) chiunque. */
+  const canDeleteSongs = isAdmin || !members.some((m) => m.id === ADMIN_ID);
+  // La canzone aperta in Modifica è stata eliminata da un altro telefono: si torna indietro.
+  useEffect(() => {
+    if (screen !== 'edit' || !editId || editing) return;
+    setEditId(null);
+    back();
+    showToast('Questa canzone è stata eliminata');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, editId, editing]);
 
   // ---- guida: parte da sola la prima volta in ogni pagina, poi dal bottone «?» ----
   const tourPage: TourPage | null =
@@ -703,6 +738,9 @@ export default function App() {
         <AddSong
           key={editing.id}
           initial={editing}
+          songs={songs}
+          onOpenExisting={openExisting}
+          onDelete={canDeleteSongs ? () => deleteSong(editing) : undefined}
           members={members}
           defaultPeople={people}
           onBack={back}
@@ -712,6 +750,8 @@ export default function App() {
 
       {screen === 'add' && (
         <AddSong
+          songs={songs}
+          onOpenExisting={openExisting}
           members={members}
           defaultPeople={people}
           onBack={back}

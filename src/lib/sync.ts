@@ -1,5 +1,6 @@
 // Sync tra i telefoni: parla con /api/sync (vedi api/sync.ts).
 import { isGroupInfo, type GroupInfo } from './group';
+import { songVersion } from './merge';
 import type { NightState } from './night';
 import type { Song } from './types';
 
@@ -55,7 +56,7 @@ export function setCode(code: string) {
 /** Firma dell'elenco: cambia solo se cambia qualche canzone. */
 export const signature = (songs: Song[]) =>
   songs
-    .map((s) => `${s.id}:${s.updatedAt ?? 0}`)
+    .map((s) => `${s.id}:${songVersion(s)}`)
     .sort()
     .join('|');
 

@@ -2352,7 +2352,28 @@ fieldset.field > legend {
   margin-left: auto;
 }
 
-/* Eliminare una serata dal registro (solo Ester) */
+/* Avviso "c'è già in lista" in Nuova/Modifica canzone */
+.dup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1.5px solid var(--primary);
+  background: var(--surface);
+  outline: none;
+}
+.dup p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Eliminare una serata dal registro o una canzone dalla lista (solo Ester) */
 .btn-danger {
   color: var(--danger);
   border-color: color-mix(in srgb, var(--danger) 45%, transparent);

@@ -31,6 +31,11 @@ export interface Song {
   score: number;
   /** Quando è stata modificata l'ultima volta (ms). Serve alla sync: vince la più recente. 0 = mai toccata. */
   updatedAt?: number;
+  /**
+   * Eliminata (ms): resta salvata come "lapide", così la sync e il seed non la fanno ricomparire.
+   * Non si mostra da nessuna parte (App.tsx passa alle schermate solo le canzoni senza `removed`).
+   */
+  removed?: number;
 }
 
 /** Un componente del gruppo di famiglia (i nomi nelle bolle della home). */
