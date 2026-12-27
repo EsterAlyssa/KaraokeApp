@@ -1270,8 +1270,12 @@ fieldset.field > legend {
   flex-direction: column;
   gap: 22px;
 }
-/* Nei contenitori che scorrono i pezzi non si schiacciano (il bottone "Aggiungi" si deformava). */
-.profile > * {
+/* Nei contenitori che scorrono i pezzi non si schiacciano: si scorre e basta. Senza questo i bottoni
+   con un'altezza fissa (Elimina la canzone, Sincronizza ora, Aggiungi) diventavano una strisciolina. */
+.profile > *,
+.form > *,
+.sheet > *,
+.pick-list > * {
   flex-shrink: 0;
 }
 /* Dettaglio serata: info e "Aggiungi" restano ferme, scorrono solo le canzoni. */
@@ -1579,7 +1583,7 @@ fieldset.field > legend {
 .chip--soft {
   background: var(--surface);
   border-color: var(--line);
-  min-height: 40px;
+  min-height: 44px;
   font-size: 15px;
 }
 
@@ -2083,6 +2087,10 @@ fieldset.field > legend {
   font-size: 18px;
   border-width: 2px;
 }
+[data-simple] .list-who .chip {
+  padding: 0 2px;
+  font-size: clamp(16px, 4.6vw, 18px);
+}
 [data-simple] .topbar__back {
   width: auto;
   border-radius: 24px;
@@ -2194,9 +2202,7 @@ fieldset.field > legend {
 [data-simple] .topbar__title {
   min-width: 0;
   font-size: 22px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.15; /* i titoli lunghi vanno su due righe, non si tagliano */
 }
 
 /* ---------- guida (prima volta in ogni pagina, poi dal bottone «?») ---------- */
@@ -2337,18 +2343,19 @@ fieldset.field > legend {
   font-size: 19px;
   min-height: 52px;
 }
-/* Versione semplice: se la barra ha anche un bottone (Chiudi serata, Serata: sì, In corso) il titolo
+/* Versione semplice: se la barra ha anche un bottone (Chiudi serata, Serata: sì, In corso, Aggiungi) il titolo
    va sulla riga sotto, intero, invece di sparire tra «Indietro» e il bottone. */
-[data-simple] .topbar:has(> .chip, > .pill) {
+[data-simple] .topbar:has(> .chip, > .pill, > .round--primary) {
   flex-wrap: wrap;
   row-gap: 4px;
 }
-[data-simple] .topbar:has(> .chip, > .pill) > .topbar__title {
+[data-simple] .topbar:has(> .chip, > .pill, > .round--primary) > .topbar__title {
   order: 3;
   flex-basis: 100%;
 }
-[data-simple] .topbar:has(> .chip, > .pill) > .chip,
-[data-simple] .topbar:has(> .chip, > .pill) > .pill {
+[data-simple] .topbar:has(> .chip, > .pill, > .round--primary) > .chip,
+[data-simple] .topbar:has(> .chip, > .pill, > .round--primary) > .pill,
+[data-simple] .topbar:has(> .chip, > .pill, > .round--primary) > .round--primary {
   margin-left: auto;
 }
 
@@ -2386,4 +2393,23 @@ fieldset.field > legend {
 }
 .delete-ask .body {
   flex: 1 1 160px;
+}
+
+/* Schermi stretti (360px), versione semplice: «Indietro», il bottone e il «?» restano su una riga sola. */
+@media (max-width: 380px) {
+  [data-simple] .topbar {
+    padding-inline: 12px;
+  }
+  [data-simple] .topbar__back {
+    padding: 0 12px 0 6px;
+    font-size: 17px;
+  }
+  [data-simple] .topbar > .chip {
+    padding: 0 11px;
+    font-size: 17px;
+  }
+  [data-simple] .home--night {
+    padding-block: 8px;
+    gap: 8px;
+  }
 }

@@ -195,7 +195,7 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   *Mostra*/*Nascondi*; la stella della lista ha sotto *Scegli*/*Scelta*). Ogni bottone nuovo con solo un'icona va trattato così.
   Non aggiungere funzioni solo a una delle due versioni.
   Nelle barre in alto della versione semplice il bottone della guida resta «?» (non c'è posto per «Guida»;
-  in home invece c'è scritto «Guida»); se la barra ha anche un bottone (Chiudi serata, Serata: sì, In corso)
+  in home invece c'è scritto «Guida»); se la barra ha anche un bottone (Chiudi serata, Serata: sì, In corso, Aggiungi)
   il titolo va sulla riga sotto.
 - **Guida** (richiesta di Ester, 2026-12-06): la pagina si oscura e si illumina un elemento alla volta con un
   fumetto che spiega a cosa serve (Salta / Avanti / Ho capito). Parte **da sola la prima volta** che si apre
@@ -326,6 +326,10 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   su fondo #00696F. Sorgente: `design/icone/d-duetto-dadi.svg`, copiata in `public/favicon.svg`; le PNG si
   rigenerano con `npm run icons` (`pwa-assets.config.mjs`: sfondo verde acqua fino ai bordi per iPhone e
   Android maskable). In `design/icone/` ci sono anche le proposte scartate (a-microfono, b-due-voci, c-dado).
+- **Bottoni mai schiacciati** (2026-12-27): dentro i contenitori che scorrono (`.form`, `.profile`, `.sheet`,
+  `.pick-list`) i figli hanno `flex-shrink: 0`; senza, i bottoni con altezza fissa diventano una strisciolina.
+  Un contenitore nuovo che scorre va aggiunto a quella regola in `app.css`. Nella versione semplice i titoli
+  lunghi in alto vanno su due righe, mai tagliati coi puntini.
 - Mobile first, target touch ≥ 44px, testi accessibili (contrasto ≥ 4.5:1).
 - **Layout fisso allo schermo:** la pagina non scorre mai (`html, body { overflow: hidden }`,
   `.app` alta `100dvh`). La guida può spostare l'app per mostrare un elemento (`scrollIntoView`, voluto da
@@ -500,3 +504,5 @@ Comandi: `npm install`, `npm run dev` (http://localhost:5173), `npm run build`.
   magazzino passa a **Upstash Redis** gratuito (Blob come riserva e fonte del passaggio).
 - 2026-12-26 — Eliminare una canzone dalla lista (solo Ester, da Modifica canzone) e controllo dei doppioni: bloccati se
   titolo e artista coincidono, altrimenti solo un avviso (richieste di Ester).
+- 2026-12-27 — Bottoni sistemati (segnalazione di Ester): *Elimina la canzone* e *Sincronizza ora* erano schiacciati;
+  controllate tutte le schermate, normale e semplice, giorno e notte. Versione semplice: titoli in alto interi.
